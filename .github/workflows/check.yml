@@ -31,7 +31,7 @@ jobs:
               kicad-cli pcb drc --severity-error --exit-code-violations -o "$o/drc.rpt" "$d/$n.kicad_pcb" || { echo "::error::$n の DRC にエラー"; fail=1; }
               kicad-cli pcb export gerbers -o "$o/gerber/" "$d/$n.kicad_pcb"
               kicad-cli pcb export drill -o "$o/gerber/" "$d/$n.kicad_pcb"
-              (cd "$o/gerber" && zip -q "../$n-ガーバー.zip" *) 
+              (cd "$o/gerber" && python3 -m zipfile -c "../$n-ガーバー.zip" *)
               kicad-cli pcb export pdf --layers F.Cu,B.Cu,F.Silkscreen,Edge.Cuts -o "$o/$n-基板.pdf" "$d/$n.kicad_pcb" || true
             fi
             echo "::endgroup::"
