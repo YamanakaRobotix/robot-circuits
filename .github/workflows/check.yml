@@ -30,7 +30,11 @@ jobs:
               kicad-cli sch export bom -o "$o/$n-部品表.csv" "$d/$n.kicad_sch" || true
             fi
             if [ -f "$d/$n.kicad_pcb" ]; then
-              kicad-cli pcb drc --severity-error --exit-code-violations -o "$o/drc.rpt" "$d/$n.kicad_pcb" || { echo "::error::$n の DRC にエラー"; fail=1; }
+              if [ -f "$d/WIP" ]; then   # 配線の途中（WIP というファイルがある）：DRC は結果を残すだけ
+                kicad-cli pcb drc -o "$o/drc.rpt" "$d/$n.kicad_pcb" && echo "::warning::$n は配線の途中（DRC は止めない）"
+              else
+                kicad-cli pcb drc --severity-error --exit-code-violations -o "$o/drc.rpt" "$d/$n.kicad_pcb" || { echo "::error::$n の DRC にエラー"; fail=1; }
+              fi
               kicad-cli pcb export gerbers -o "$o/gerber/" "$d/$n.kicad_pcb"
               kicad-cli pcb export drill -o "$o/gerber/" "$d/$n.kicad_pcb"
               (cd "$o/gerber" && python3 -m zipfile -c "../$n-ガーバー.zip" *)
