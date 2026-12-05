@@ -8,7 +8,9 @@ on:
 jobs:
   kicad:
     runs-on: ubuntu-latest
-    container: kicad/kicad:10.0
+    container:
+      image: kicad/kicad:10.0
+      options: --user root   # 既定のユーザーだと checkout が書き込めない
     steps:
       - uses: actions/checkout@v4
       - name: 検査と出力
