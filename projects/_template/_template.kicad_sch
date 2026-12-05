@@ -1,0 +1,18 @@
+(kicad_sch
+	(version 20231120)
+	(generator "eeschema")
+	(generator_version "8.0")
+	(uuid "0da1f13a-3d08-4b62-9c3e-ac541b03c1d6")
+	(paper "A4")
+	(title_block
+		(title "_template")
+		(rev "0.1")
+		(company "YamanakaRobotix")
+	)
+	(lib_symbols)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

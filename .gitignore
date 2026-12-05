@@ -1,0 +1,12 @@
+# KiCad が作る一時ファイル・個人の設定
+*-backups/
+*.kicad_prl
+*.lck
+_autosave-*
+fp-info-cache
+*.bak
+*~
+\#auto_saved_files#
+# 出力（CI が作る。手元で作った物は入れない）
+output/
+*.zip

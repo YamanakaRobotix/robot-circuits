@@ -1,0 +1,45 @@
+# push のたびに：回路図の ERC・基板の DRC を検査して、PDF・ガーバー（発注用）・部品表を作る
+# 結果は Actions の実行ページの「Artifacts」から落とせる
+name: check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  kicad:
+    runs-on: ubuntu-latest
+    container: kicad/kicad:10.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: 検査と出力
+        shell: bash
+        run: |
+          export HOME=/tmp
+          mkdir -p output
+          fail=0
+          for pro in projects/*/*.kicad_pro; do
+            d=$(dirname "$pro"); n=$(basename "$pro" .kicad_pro)
+            [ "$n" = _template ] && continue
+            o=output/$n; mkdir -p "$o/gerber"
+            echo "::group::$n"
+            if [ -f "$d/$n.kicad_sch" ]; then
+              kicad-cli sch erc --severity-error --exit-code-violations -o "$o/erc.rpt" "$d/$n.kicad_sch" || { echo "::error::$n の ERC にエラー"; fail=1; }
+              kicad-cli sch export pdf -o "$o/$n-回路図.pdf" "$d/$n.kicad_sch"
+              kicad-cli sch export bom -o "$o/$n-部品表.csv" "$d/$n.kicad_sch" || true
+            fi
+            if [ -f "$d/$n.kicad_pcb" ]; then
+              kicad-cli pcb drc --severity-error --exit-code-violations -o "$o/drc.rpt" "$d/$n.kicad_pcb" || { echo "::error::$n の DRC にエラー"; fail=1; }
+              kicad-cli pcb export gerbers -o "$o/gerber/" "$d/$n.kicad_pcb"
+              kicad-cli pcb export drill -o "$o/gerber/" "$d/$n.kicad_pcb"
+              (cd "$o/gerber" && zip -q "../$n-ガーバー.zip" *) 
+              kicad-cli pcb export pdf --layers F.Cu,B.Cu,F.Silkscreen,Edge.Cuts -o "$o/$n-基板.pdf" "$d/$n.kicad_pcb" || true
+            fi
+            echo "::endgroup::"
+          done
+          exit $fail
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kicad-output
+          path: output/
+          if-no-files-found: ignore
