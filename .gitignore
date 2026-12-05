@@ -10,3 +10,4 @@ fp-info-cache
 # 出力（CI が作る。手元で作った物は入れない）
 output/
 *.zip
+__pycache__/

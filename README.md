@@ -8,7 +8,7 @@
 
 | 基板 | 状態 | 何をする |
 |---|---|---|
-| [power_48v](projects/power_48v/) | 回路図・部品の配置まで（配線はこれから） | 48 V（13S）を XT90 で受けて、ヒューズ付きの XT60 × 4 へ。逆接続の保護・プリチャージ・回生のブレーキ（57.4 V 超で抵抗へ） |
+| [power_48v](projects/power_48v/) | v0.2：配線まで済み（ERC・DRC エラー 0）。発注の前に人の目で確かめる（[JLCPCB の手順](projects/power_48v/JLCPCB.md)） | 48 V（13S）を XT90 か XT60 で受けて、ヒューズ付きの XT60 × 4 へ。逆接続の保護・プリチャージ・コンデンサー 4,000µF・回生のブレーキ（57.4 V 超で抵抗へ） |
 
 ## 始め方
 
@@ -19,7 +19,7 @@
    bash new_board.sh esp32_turret
    ```
    → `projects/esp32_turret/esp32_turret.kicad_pro` を KiCad で開く
-4. 回路図 → 基板 → DRC → 保存して push。**push すると GitHub が自動で検査して、回路図の PDF・ガーバー（発注用）・部品表を作る**（Actions → Artifacts）
+4. 回路図 → 基板 → DRC → 保存して push。**push すると GitHub が自動で検査して、回路図の PDF・JLCPCB に出す zip（ガーバー）・部品表を作る**（Actions → Artifacts）
 
 ## 中身
 
@@ -35,7 +35,7 @@ robot-circuits/
 │  ├ 決まり.md         名前・部品・安全の決まり
 │  └ 発注.md           基板を発注する手順と設計ルール
 ├ new_board.sh         ひな形から新しい基板を作る
-├ tools/               回路図・基板を作るスクリプト（gen_power_48v.py）
+├ tools/               回路図・基板を作るスクリプト（gen_power_48v.py）・JLCPCB に出す zip を作る（jlcpcb.sh）
 └ .github/workflows/check.yml   push のたびに ERC・DRC・PDF・ガーバー・部品表
 ```
 

@@ -35,9 +35,11 @@ jobs:
               else
                 kicad-cli pcb drc --severity-error --exit-code-violations -o "$o/drc.rpt" "$d/$n.kicad_pcb" || { echo "::error::$n の DRC にエラー"; fail=1; }
               fi
-              kicad-cli pcb export gerbers -o "$o/gerber/" "$d/$n.kicad_pcb"
-              kicad-cli pcb export drill -o "$o/gerber/" "$d/$n.kicad_pcb"
-              (cd "$o/gerber" && python3 -m zipfile -c "../$n-ガーバー.zip" *)
+              if [ -f "$d/WIP" ]; then
+                echo "::warning::$n は配線の途中（発注用の zip は作らない）"
+              else
+                bash tools/jlcpcb.sh "$n" || { echo "::error::$n の発注用のファイルを作れなかった"; fail=1; }
+              fi
               kicad-cli pcb export pdf --layers F.Cu,B.Cu,F.Silkscreen,Edge.Cuts -o "$o/$n-基板.pdf" "$d/$n.kicad_pcb" || true
             fi
             echo "::endgroup::"
