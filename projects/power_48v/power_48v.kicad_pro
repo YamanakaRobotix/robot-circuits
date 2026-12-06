@@ -92,10 +92,6 @@
       },
       {
         "netclass": "HV",
-        "pattern": "/OUT4"
-      },
-      {
-        "netclass": "HV",
         "pattern": "/BRK_D"
       },
       {

@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from sexp import dump, find, libsym, parse, pins, unq  # noqa: E402
 
 NAME = 'power_48v'
-VERSION = '0.3'
+VERSION = '0.4'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'projects', NAME)
 FP = '/usr/share/kicad/footprints/'
 
@@ -28,7 +28,7 @@ LED_ = 'LED_THT:LED_D3.0mm'
 XT60F, XT60M = 'Connector_AMASS:AMASS_XT60-F_1x02_P7.20mm_Vertical', 'Connector_AMASS:AMASS_XT60-M_1x02_P7.20mm_Vertical'
 ZD_ = 'Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal'
 CC_ = 'Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm'
-YK = [9, 30, 51, 72]             # 出口 1〜4 のいちばん上の高さ（ヒューズ → その下に XT60）
+YK = [9, 30, 72]                 # 出口 1〜3 のいちばん上の高さ（v0.4：アーム用の出口をやめた。3 つ目は前の 4 つ目の場所のまま）（ヒューズ → その下に XT60）
 P = lambda *a: a                 # (参照, 記号, 値, フットプリント, {ピン: ネット}, 基板の位置)
 PARTS = [
     # ---- 入力・逆接続の保護（全部リード部品。裏は全面 GND なので、GND の足はそのまま裏へ） ----
@@ -74,16 +74,12 @@ PARTS = [
     P('R19', 'Device:R', '220k 1%', R_, {'1': 'SENSE_J', '2': 'VSENSE'}, (65, 80.6, 270)),
     P('C4', 'Device:C', '100nF', CC_, {'1': 'VSENSE', '2': 'GND'}, (61, 93, 270)),
     # ---- 5 V（市販の降圧モジュールを載せる。出口 4 のヒューズの先から取る）・電圧の見張り ----
-    P('J9', 'Connector_Generic:Conn_01x04', '5V 降圧モジュールへ（入力 60V 以上の物）', 'Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical', {'1': 'OUT4', '2': 'GND', '3': '+5V', '4': 'GND'}, (79.5, 95.5, 0)),
-    P('J10', 'Connector_Generic:Conn_01x03', 'ESP32 へ（5V・電圧・GND）', 'Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical', {'1': '+5V', '2': 'VMON', '3': 'GND'}, (66.5, 95.9, 0)),
-    P('D6', 'Device:D_Zener', '3.3V 0.5W', ZD_, {'1': 'VMON', '2': 'GND'}, (67.8, 81.5, 270)),
-    P('R13', 'Device:R', '220k 1%', R_, {'1': 'VBUS', '2': 'VMON'}, (70.7, 77.5, 270)),
-    P('R14', 'Device:R', '12k 1%', R_, {'1': 'VMON', '2': 'GND'}, (73.8, 81.5, 270)),
+    P('J9', 'Connector_Generic:Conn_01x04', '5V 降圧モジュールへ（入力 60V 以上の物）', 'Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical', {'1': 'OUT3', '2': 'GND', '3': '+5V', '4': 'GND'}, (79.5, 95.5, 0)),
 ]
-# ---- 出口（ヒューズ付きの XT60 × 4。上から VESC 左・VESC 右・アーム・そのほか） ----
-for _k, (_y, _fuse, _fp, _dy, _name) in enumerate(zip(YK, ('30A ATO', '30A ATO', '15A ミニ', '10A ミニ'),
-                                                        ('Fuse:Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin',) * 2 + ('Fuse:Fuseholder_Blade_Mini_Keystone_3568',) * 2,
-                                                        (2.5, 2.5, 1.0, 1.0), ('VESC 左', 'VESC 右', 'アーム', 'そのほか'))):
+# ---- 出口（ヒューズ付きの XT60 × 3。上から VESC 左・VESC 右・そのほか） ----
+for _k, (_y, _fuse, _fp, _dy, _name) in enumerate(zip(YK, ('30A ATO', '30A ATO', '10A ミニ'),
+                                                        ('Fuse:Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin',) * 2 + ('Fuse:Fuseholder_Blade_Mini_Keystone_3568',),
+                                                        (2.5, 2.5, 1.0), ('VESC 左', 'VESC 右', 'そのほか'))):
     _o, _l = f'OUT{_k + 1}', f'LED_O{_k + 1}'
     PARTS += [P(f'F{_k + 1}', 'Device:Fuse', _fuse, _fp, {'1': 'VBUS', '2': _o}, (81, _y + _dy, 0)),
               P(f'J{_k + 4}', 'Connector_Generic:Conn_01x02', f'XT60 {_name}', XT60F, {'1': 'GND', '2': _o}, (81.5, _y + 12.5, 0)),
@@ -184,7 +180,7 @@ def sch():
 
 
 # ---- 基板の銅：大電流は面（ゾーン）で流す。裏は全面 GND（リード部品の GND の足はそのまま裏へ）。細い信号は下の TRACKS ----
-HV = ['BAT_IN+', 'BAT_IN-', 'VBUS', 'OUT1', 'OUT2', 'OUT3', 'OUT4', 'BRK_D', 'PRE_A', 'SENSE_J']   # 電池の電圧がかかるネット（すき間を広く）
+HV = ['BAT_IN+', 'BAT_IN-', 'VBUS', 'OUT1', 'OUT2', 'OUT3', 'BRK_D', 'PRE_A', 'SENSE_J']   # 電池の電圧がかかるネット（すき間を広く）
 # VBUS の面：まん中の大きい面 ＋ ヒューズへの出っぱり 4 本 ＋ 左下（ブレーキの XT60・ダイオード）＋ 左上（主スイッチから）
 _VBUS = [(17.5, 6.5), (76, 6.5)]
 for _y in YK:
@@ -222,13 +218,9 @@ TRACKS = [
     # 5 V：表は IC のまわりだけ、あとは裏
     ('+5V', 'F', 0.4, ['C5.2', (45.12, 83.3), 'U1.8', 'R11.1']),
     ('+5V', 'B', 0.5, ['R11.1', (51.5, 87.05), (55.5, 87.05), 'R7.2', (59.5, 91), (66.5, 91), (84.5, 91), 'J9.3']),
-    ('+5V', 'B', 0.5, [(66.5, 91), 'J10.1']),
-    # 電圧の見張り（ESP32 へ）
-    ('VMON', 'F', 0.4, ['D6.1', (67.8, 83.3), (70.7, 83.3), (73.8, 83.3), 'R14.1']),
-    ('VMON', 'F', 0.4, [(70.7, 83.3), 'R13.2', (70.7, 92.5), (69, 94.2), 'J10.2']),
-    # 5 V モジュールの入力（出口 4 のヒューズの先から）
-    ('OUT4', 'F', 0.6, ['J7.2', (88.7, 92.2), (79.5, 92.2), 'J9.1']),
-] + [(f'LED_O{k + 1}', 'F', 0.4, [f'R{k + 15}.2', f'D{k + 7}.2']) for k in range(4)]
+    # 5 V モジュールの入力（出口 3 のヒューズの先から）
+    ('OUT3', 'F', 0.6, ['J6.2', (88.7, 92.2), (79.5, 92.2), 'J9.1']),
+] + [(f'LED_O{k + 1}', 'F', 0.4, [f'R{k + 15}.2', f'D{k + 7}.2']) for k in range(len(YK))]
 SIG_VIAS = []
 ZONE_CLEARANCE = 1.0             # 面とほかの銅のすき間 [mm]（docs/決まり.md：48 V の線は 1 mm 以上。IPC-2221 の外層・51〜100 V は 0.6 mm 以上）
 
@@ -340,12 +332,12 @@ def pcb():
         x, y, rot = place
         f.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
         f.SetOrientationDegrees(rot)
-        small = not ref.startswith(('J1', 'J2', 'J4', 'J5', 'J6', 'J7', 'J8', 'F', 'Q', 'D3', 'D4')) and not (ref.startswith('C') and 'CP_Radial' in fp) or ref == 'J10'
+        small = not ref.startswith(('J1', 'J2', 'J4', 'J5', 'J6', 'J7', 'J8', 'F', 'Q', 'D3', 'D4')) and not (ref.startswith('C') and 'CP_Radial' in fp)
         for pad in f.Pads():
             n = pinnets.get(pad.GetNumber())
             if n:
                 pad.SetNet(nets[n])
-            if small and (ref, pad.GetNumber()) not in (('U2', '2'), ('D6', '2')):   # （この 2 つは、となりの線で橋が 1 本しか出ないので、べったり）
+            if small and (ref, pad.GetNumber()) not in (('U2', '2'),):   # （この 2 つは、となりの線で橋が 1 本しか出ないので、べったり）
             # 小さい部品の足は、面と細い橋（サーマル）でつなぐ：べったりだと熱が逃げて、はんだが付けにくい。大電流の足はべったり
                 pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_THERMAL)
         if 'CP_Radial' in fp:   # 大きいコンデンサーの番号は、円の中に（となりの円と重ならないように）
@@ -394,8 +386,8 @@ def pcb():
     add_zones(b, nets)
     # 文字（シルク）
     for txt, x, y, size in [(f'power_48v v{VERSION}', 50, 3, 1.3), ('6S-12S  50.4V MAX  30A', 50, 5.2, 1.0), ('BATT XT90', 22, 25, 1.0), ('BATT XT60', 19.5, 55.5, 1.0), ('(ONE ONLY)', 20, 57.3, 0.8),
-                            ('SWITCH', 16.5, 16.5, 1.0), ('BRAKE R', 5, 86.2, 0.8), ('VESC L 30A', 85, 27.2, 0.8), ('VESC R 30A', 85, 48.1, 0.8), ('ARM 15A', 85, 69.1, 0.8), ('AUX 10A', 85, 90.1, 0.8),
-                            ('PRECHARGE', 31.5, 70, 0.8), ('5V DC-DC', 83, 99.2, 0.8), ('ESP32', 69, 99.3, 0.8), ('JP1 ON=6S', 58.5, 72.2, 0.8), ('+', 2.3, 54.2, 1.2), ('-', 2.3, 47, 1.2)]:
+                            ('SWITCH', 16.5, 16.5, 1.0), ('BRAKE R', 5, 86.2, 0.8), ('VESC L 30A', 85, 27.2, 0.8), ('VESC R 30A', 85, 48.1, 0.8), ('AUX 10A', 85, 90.1, 0.8),
+                            ('PRECHARGE', 31.5, 70, 0.8), ('5V DC-DC', 83, 99.2, 0.8), ('JP1 ON=6S', 58.5, 72.2, 0.8), ('+', 2.3, 54.2, 1.2), ('-', 2.3, 47, 1.2)]:
         t = pcbnew.PCB_TEXT(b)
         t.SetText(txt)
         t.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
