@@ -1,4 +1,4 @@
-# power_48v を JLCPCB に発注する（v0.9：55 × 75 mm・小さい部品の取り付けも頼む）
+# power_48v を JLCPCB に発注する（v0.10：55 × 75 mm・小さい部品の取り付けも頼む）
 
 **いちばん安い設定で通るように作ってある**：55 × 75 mm（100 × 100 mm 以内）・2 層・銅 1 oz・緑・HASL・5 枚。この組み合わせは JLCPCB の特価（基板代が数ドル）の枠に入る。値段と送料は、注文の画面の表示で確かめる（変わる）。
 
@@ -8,7 +8,7 @@
 bash tools/jlcpcb.sh power_48v        # Docker があれば KiCad を入れていなくても動く
 ```
 
-→ **`projects/power_48v/発注/power_48v-v0.9-gerber-JLCPCB.zip`**（ガーバー 9 枚＋ドリル 2 枚。GitHub にも入っている。zip のまま上げる。名前は半角の英数字だけにしてある：JLCPCB は日本語の名前を受け付けない）。同じ物が `output/power_48v/power_48v-jlcpcb.zip` にもできる。ERC・DRC にエラーがあると作らない。
+→ **`projects/power_48v/発注/power_48v-v0.10-gerber-JLCPCB.zip`**（ガーバー 9 枚＋ドリル 2 枚。GitHub にも入っている。zip のまま上げる。名前は半角の英数字だけにしてある：JLCPCB は日本語の名前を受け付けない）。同じ物が `output/power_48v/power_48v-jlcpcb.zip` にもできる。ERC・DRC にエラーがあると作らない。
 GitHub に push すれば、Actions → Artifacts の **kicad-output** にも同じ zip が入る（PC が無くても、スマホで落として発注できる）。
 
 ## 2. サイトで選ぶ（https://cart.jlcpcb.com/quote → 「Add gerber file」に zip を上げる）
@@ -44,11 +44,11 @@ GitHub に push すれば、Actions → Artifacts の **kicad-output** にも同
 | PCBA Type | **Economic** |
 | Assembly Side | **Top Side**（部品は全部 表） |
 | PCBA Qty | 2 枚でもよい（残りは基板だけ） |
-| Add BOM File | `power_48v-v0.9-BOM-JLCPCB.csv`（2 種類・8 個：47k 0805 C17713・緑 LED 0805 C2297。どちらもベーシック） |
-| Add CPL File | `power_48v-v0.9-CPL-JLCPCB.csv` |
+| Add BOM File | `power_48v-v0.10-BOM-JLCPCB.csv`（2 種類・8 個：47k 0805 C17713・緑 LED 0805 C2297。どちらもベーシック） |
+| Add CPL File | `power_48v-v0.10-CPL-JLCPCB.csv` |
 
 - 部品を置いた絵の画面で、**LED（D2・D7〜D9）の向きを目で確かめる**
-- 見積もりで「Extended components fee」が 0 か見る。v0.8（17 種類・28 個）は合計 16.39 ドルだった（基板 2.00 ＋ PCBA 14.39。2026-12-06）。v0.9 は部品が減るぶん少し安いはず（未確認）
+- 見積もりで「Extended components fee」が 0 か見る。v0.8（17 種類・28 個）は合計 16.39 ドルだった（基板 2.00 ＋ PCBA 14.39。2026-12-06）。v0.10 は部品が減るぶん少し安いはず（未確認）
 - 取り付けを頼まず、基板だけ（約 2 ドル）にして LED と抵抗を自分で付けることもできる（0805 は小さいので、慣れていなければ頼むほうが楽）
 - 自分で付ける物（足つき）は [買い物リスト.md](買い物リスト.md)
 
@@ -69,7 +69,7 @@ GitHub に push すれば、Actions → Artifacts の **kicad-output** にも同
 
 ## 4. いっしょに買う物
 
-[買い物リスト.md](買い物リスト.md)。とくに：**12S で使うなら、ヒューズは 58 V 用**（ふつうの車用 32 V は 6S まで）。XT60 は「基板用・縦」（XT60-F × 4・XT60-M × 1）。
+[買い物リスト.md](買い物リスト.md)（全部 秋月電子で買える）。**基板を頼む前に、秋月の XT60U を 1 個買って、後ろの筒が 4.5 mm の穴に入るか測る**。
 
 ## 5. 注文する前に
 

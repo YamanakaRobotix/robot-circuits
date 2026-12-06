@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from sexp import dump, find, libsym, parse, pins, unq  # noqa: E402
 
 NAME = 'power_48v'
-VERSION = '0.9'
+VERSION = '0.10'
 DATE = '2026-12-06'     # シルクに入れる日付（基板を変えたら直す）
 MAKER = 'YamanakaRobotix'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'projects', NAME)
@@ -43,7 +43,7 @@ def jlc_part(ref, val, fp):
     if ref.startswith('R') and 'SMD' in fp:
         v = v.replace(' 1%', '')
         return v + ' 1% ' + R_LCSC[v][0], R_LCSC[v][1]
-    if ref == 'R3': return '47R 3W axial (wirewound or metal oxide)', ''
+    if ref == 'R3': return '47R 3W axial RSMF3B47R0F (Akizuki 111017)', ''
     if ref in ('Q1', 'Q2'): return 'IRFB4110PBF', ''      # 自分で付ける（JLCPCB では C2650。足つきを頼むと Standard の料金になる）
     if ref == 'Q3': return 'IRLB4030PBF', ''          # 自分で付ける（JLCPCB では C2663）
     if ref == 'D1': return 'BZT52C12 SOD-123', 'C19077410'        # 優先
@@ -56,13 +56,12 @@ def jlc_part(ref, val, fp):
     if ref == 'C3': return '100nF 100V X7R 0805', 'C28233'         # ベーシック
     if ref in ('C4', 'C5'): return '100nF 50V X7R 0805', 'C49678'
     if ref.startswith('C'): return '1000uF 63V low-ESR radial D18 P7.5', ''
-    if ref == 'J11': return 'XT60PB-M (vertical)', ''
+    if ref == 'J11': return 'XT60U-M (Akizuki 117953)', ''
     if ref == 'J3': return 'B2B-XH-A', ''
     if ref == 'J9': return 'B4B-XH-A', ''
     if ref == 'JP1': return 'Pin header 1x2 2.54mm', ''
-    if ref.startswith('J'): return 'XT60PB-F (vertical)', ''
-    if ref == 'F3': return 'Keystone 3568 mini blade fuse holder', ''
-    if ref.startswith('F'): return 'ATO blade fuse holder PCB (Littelfuse 2-pin)', ''
+    if ref.startswith('J'): return 'XT60U-F (Akizuki 117952)', ''
+    if ref.startswith('F'): return 'Keystone 3557-15 low profile blade fuse holder (Akizuki 118223)', ''
     return '', ''          # 取り付け穴など：部品ではない
 
 
@@ -84,9 +83,10 @@ PARTS = [
 # v0.7：ヒューズと XT60 を縦向きにして横に並べる（左からヒューズ・XT60）。＋（OUT）は下の足
 YO = [20.2, 41.0, 62.0]          # 出口 1〜3 の ＋ の足の高さ
 DX = -25.0                       # v0.9：まん中（コンデンサーの場所）を詰めた。右の列（ヒューズ・出口）を v0.8 の位置からこれだけ左へ
-for _k, (_yo, _fuse, _fp, _fx, _name) in enumerate(zip(YO, ('30A ATO', '30A ATO', '10A ミニ'),
-                                                        ('Fuse:Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin',) * 2 + ('Fuse:Fuseholder_Blade_Mini_Keystone_3568',),
-                                                        ((65.2, 9.2), (65.2, 9.2), (66.0, 9.8)), ('VESC 左', 'VESC 右', 'そのほか'))):
+# v0.10：ヒューズ台は 3 つとも Keystone 3557-15（秋月電子 118223。低背ヒューズ Littelfuse 891・58 V：6S でも 12S でも同じ物。2026-12-06、ユーザー「電子パーツは秋月電子で」）
+FUSE_FP = 'robot:Fuseholder_Blade_LowProfile_Keystone_3557-15'
+for _k, (_yo, _fuse, _fp, _fx, _name) in enumerate(zip(YO, ('30A 58V 低背', '30A 58V 低背', '10A 58V 低背'), (FUSE_FP,) * 3,
+                                                        ((66.0, 13.47),) * 3, ('VESC 左', 'VESC 右', 'そのほか'))):
     _o, _l = f'OUT{_k + 1}', f'LED_O{_k + 1}'
     PARTS += [P(f'F{_k + 1}', 'Device:Fuse', _fuse, _fp, {'1': 'VBUS', '2': _o}, (_fx[0] + DX, _yo - _fx[1], 270)),
               P(f'J{_k + 4}', 'Connector_Generic:Conn_01x02', f'XT60 {_name}', XT60F, {'1': 'GND', '2': _o}, (73.4 + DX, _yo - 7.2, 270)),
@@ -194,7 +194,7 @@ _VBUS = [(0.5, 8.0), (7.6, 8.0), (7.6, 0.5), (_X1, 0.5), (_X1, 56.5), (0.5, 56.5
 ZONES = [
     ('BAT_IN+', 'F', 2, [(0.5, 18.5), (10.4, 18.5), (10.4, 23.6), (16.4, 23.6), (16.4, 27.9), (10.4, 27.9), (10.4, 34.9), (0.5, 34.9)]),   # 電池の ＋ → 主スイッチ・プリチャージの抵抗
     ('VBUS', 'F', 1, _VBUS),
-] + [(f'OUT{k + 1}', 'F', 2, [(x + DX, yy) for x, yy in [(57.9, y - 1.2), (61.2, y - 1.2), (61.2, y - 3.3), (79.5, y - 3.3), (79.5, y + 6.5), (61.2, y + 6.5), (61.2, y + 3.3), (57.9, y + 3.3)]]) for k, y in enumerate(YO)]
+] + [(f'OUT{k + 1}', 'F', 2, [(x + DX, yy) for x, yy in [(57.9, y - 1.2), (60.2, y - 1.2), (60.2, y - 3.3), (79.5, y - 3.3), (79.5, y + 6.5), (69.0, y + 6.5), (69.0, y + 3.3), (57.9, y + 3.3)]]) for k, y in enumerate(YO)]
 KEEPOUT_F = []
 KEEPOUT_B = []
 GND_VIAS = []
@@ -306,7 +306,7 @@ def pcb():
         if not fp or place is None:
             continue
         lib, name = fp.split(':')
-        f = pcbnew.FootprintLoad(FP + lib + '.pretty', name)
+        f = pcbnew.FootprintLoad((os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lib', '') if lib == 'robot' else FP) + lib + '.pretty', name)
         if f is None:
             raise SystemExit(f'フットプリントが無い：{fp}')
         f.SetFPID(pcbnew.LIB_ID(lib, name))
@@ -396,9 +396,9 @@ def pcb():
                             ('J2 SWITCH', 6.4, 9.6, 0.8), ('J11 BATT', 6.2, 44.6, 0.8),
                             ('+', 11.6, 30.4, 1.2), ('-', 11.6, 40.6, 1.2),
                             ('J3 PRE', 21.3, 8.6, 0.8), ('PWR', 14.2, 51.5, 0.8),
-                            ('J4 VESC L 30A', 68 + DX, 5.6, 0.8), ('J5 VESC R 30A', 68 + DX, 25.6, 0.8), ('J6 AUX 10A', 68 + DX, 46.6, 0.8),
+                            ('J4 VESC L 30A', 26.5, YO[0] - 4.5, 0.8), ('J5 VESC R 30A', 26.5, YO[1] - 4.5, 0.8), ('J6 AUX 10A', 26.5, YO[2] - 4.5, 0.8),   # v0.10：ヒューズ台の下に隠れないように左へ
                             ('6S-12S 50.4V MAX 30A', 9.5, 60.0, 0.8), ('1 SW OFF', 9.5, 62.5, 0.8), ('2 BATTERY', 9.5, 64.0, 0.8),
-                            ('3 HOLD PRE 2s', 9.5, 65.5, 0.8), ('4 SW ON', 9.5, 67.0, 0.8), ('12S: 58V FUSE', 13.5, 72.5, 0.8)]:
+                            ('3 HOLD PRE 2s', 9.5, 65.5, 0.8), ('4 SW ON', 9.5, 67.0, 0.8), ('FUSE: 58V LOW PROFILE (891)', 20.0, 72.5, 0.8)]:
         text(txt, x, y, size)
     for yo in YO:                       # 出口：上の足が −（GND）・下の足が ＋
         text('-', 78.6 + DX, yo - 7.2, 1.2)
