@@ -6,7 +6,6 @@
 基板は部品を置いて、ネットを割り当て、裏の全面を GND にする。表の配線はこれから（KiCad で引く）。
 直すときは、KiCad で直接直してよい（そのときはこのスクリプトをもう一度動かさない。上書きされる）。
 """
-import math
 import os
 import sys
 import uuid
@@ -386,7 +385,7 @@ def pcb():
         v.SetNet(nets[net])
         b.Add(v)
     add_zones(b, nets)
-    # 文字（シルク）：表は端子の名前・＋／−・LED の意味・電源の入れ方・作った人・日付と版。裏は名前と版だけ
+    # 文字（シルク）：表は端子の名前・＋／−・LED の意味・電源の入れ方・作った人・日付と版（ロゴは入れない）。裏は名前と版だけ
     def sign(ref):   # XT60 の出口：パッドの並びのとおりに「- 名前 +」（GND の側が −）
         f = next(x for x in b.GetFootprints() if x.GetReference() == ref)
         pads = sorted(f.Pads(), key=lambda q: q.GetPosition().x)
@@ -403,23 +402,6 @@ def pcb():
             t.SetMirrored(True)
         b.Add(t)
 
-    def spark(cx, cy, r, back=False):
-        """Claude の印（放射状の星）に似せた図形：長さの違う先細りの線を 12 本"""
-        lens = [1.0, 0.78, 0.95, 0.7, 1.0, 0.8, 0.92, 0.72, 1.0, 0.76, 0.9, 0.74]
-        for k, ln in enumerate(lens):
-            a = math.radians(k * 30 + 8)
-            ux, uy = math.cos(a), math.sin(a)
-            w0, w1, r0, r1 = 0.16 * r, 0.07 * r, 0.12 * r, ln * r
-            pts = [(cx + ux * r0 - uy * w0, cy + uy * r0 + ux * w0), (cx + ux * r1 - uy * w1, cy + uy * r1 + ux * w1),
-                   (cx + ux * r1 + uy * w1, cy + uy * r1 - ux * w1), (cx + ux * r0 + uy * w0, cy + uy * r0 - ux * w0)]
-            sh = pcbnew.PCB_SHAPE(b)
-            sh.SetShape(pcbnew.SHAPE_T_POLY)
-            sh.SetPolyPoints([pcbnew.VECTOR2I(mm(px), mm(py)) for px, py in pts])
-            sh.SetFilled(True)
-            sh.SetWidth(mm(0.05))
-            sh.SetLayer(pcbnew.B_SilkS if back else pcbnew.F_SilkS)
-            b.Add(sh)
-
     s4, s5, s6 = sign('J4'), sign('J5'), sign('J6')
     for txt, x, y, size in [(f'{NAME} v{VERSION}  {DATE}', 50, 3, 1.3), ('6S-12S  50.4V MAX  30A', 50, 5.2, 1.0), ('BATT XT90', 22, 25, 1.0), ('BATT XT60', 19.5, 55.5, 1.0), ('(ONE ONLY)', 20, 57.3, 0.8),
                             ('SWITCH / E-STOP', 16.5, 16.5, 1.0), ('BRAKE R', 5, 86.2, 0.8),
@@ -428,12 +410,9 @@ def pcb():
                             ('PWR', 48.8, 10, 0.8), ('BRAKE', 34.8, 82.6, 0.8),
                             ('POWER ON', 57.5, 62.6, 0.9), ('1 SWITCH OFF   2 CONNECT BATTERY', 57.5, 64.3, 0.8),
                             ('3 HOLD PRECHARGE 2s  4 SWITCH ON  5 RELEASE', 57.5, 65.8, 0.8), ('12S: JP1 OFF + 58V FUSES', 57.5, 68.0, 0.8),
-                            ('v' + VERSION + '  ' + DATE, 87.5, 67.3, 1.0)]:
+                            ('v' + VERSION + '  ' + DATE, 87.5, 62.5, 1.0)]:
         text(txt, x, y, size)
-    text(MAKER, 87.5, 53.5, 1.6, bold=True)
-    spark(81.0, 60.6, 2.6)
-    text('Claude', 90.0, 60.6, 1.8, bold=True)
-    text('designed with', 87.5, 56.6, 0.8)
+    text(MAKER, 87.5, 58.5, 1.6, bold=True)
     # 裏
     text(MAKER, 87.5, 55.0, 1.6, back=True, bold=True)
     text(f'{NAME} v{VERSION}', 87.5, 59.0, 1.2, back=True)
