@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from sexp import dump, find, libsym, parse, pins, unq  # noqa: E402
 
 NAME = 'power_48v'
-VERSION = '0.7'
+VERSION = '0.8'
 DATE = '2026-12-06'     # シルクに入れる日付（基板を変えたら直す）
 MAKER = 'YamanakaRobotix'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'projects', NAME)
@@ -25,34 +25,35 @@ FP = '/usr/share/kicad/footprints/'
 # 注意：KiCad の AMASS（XT60・XT90）のフットプリントは **パッド 1 が −、パッド 2 が ＋**（シルクの ＋／− と、コネクターの形のとおり）。
 #       v0.1 の最初の版は 1 を ＋ にしていて、全部のコネクターが逆だった（2026-12-06 に直した）
 R_ = 'Resistor_SMD:R_1206_3216Metric'      # v0.5：小さい部品は表面実装（JLCPCB に取り付けまで頼む）。1206 は 1/4 W・200 V
+R8_ = 'Resistor_SMD:R_0805_2012Metric'    # v0.8：1206 にベーシックが無い値（47k・330k・16k）は 0805（1/8 W・150 V。かかる電圧は 55 V まで・熱は 60 mW まで）
 LED_ = 'LED_SMD:LED_0805_2012Metric'
 XT60F, XT60M = 'Connector_AMASS:AMASS_XT60-F_1x02_P7.20mm_Vertical', 'Connector_AMASS:AMASS_XT60-M_1x02_P7.20mm_Vertical'
 ZD_ = 'Diode_SMD:D_SOD-123'
 CC_ = 'Capacitor_SMD:C_0805_2012Metric'
 YK = [9, 30, 72]                 # 出口 1〜3 のいちばん上の高さ（v0.4：アーム用の出口をやめた。3 つ目は前の 4 つ目の場所のまま）（ヒューズ → その下に XT60）
-# JLCPCB の組み立て用：値 → (英数字だけの名前（型番）, LCSC の番号。確かめた物だけ。空なら JLCPCB の画面で選ぶ)
-# LCSC の番号：JLCPCB の画面が選んだ物（2026-12-06 の照合の表）と、ページで確かめた物（C7955・C4410・C17903・C2650）。空は画面で選ぶか、自分で付ける
-# 安い取り付け（Economic）用：ベーシックの品を優先（拡張は 1 種類ごとに追加料金）。ベーシックと確かめた物：100k・1M・1k・10R。22k・4.7k は UNI-ROYAL の同じ系列（ベーシックかは画面で見る）
-R_LCSC = {'47k': 'C2933708', '100k': 'C17900', '22k': 'C25830', '10R': 'C17903', '4.7k': 'C17936', '220k': 'C2933643',
-          '10.7k': 'C53283989', '1M': 'C17927', '1k': 'C4410'}
+# JLCPCB の組み立て用：値 → (英数字だけの名前（型番）, LCSC の番号)。空の部品は BOM に入れない（自分で付ける）
+# v0.8：**追加料金のかからない部品だけ**（ベーシックと「優先」Preferred Extended。拡張は 1 種類ごとに 3 ドル）。
+#       2026-12-06 に JLCPCB のベーシック・優先の一覧（cdfer.github.io/jlcpcb-parts-database）で 1 つずつ確かめた。在庫と区分は変わるので、発注の画面でも見る
+R_LCSC = {'47k': ('0805', 'C17713'), '330k': ('0805', 'C17629'), '16k': ('0805', 'C17490'),          # 47k はベーシック、330k・16k は優先
+          '100k': ('1206', 'C17900'), '10R': ('1206', 'C17903'), '4.7k': ('1206', 'C17936'), '1M': ('1206', 'C17927'), '1k': ('1206', 'C4410')}   # ベーシック
 
 
 def jlc_part(ref, val, fp):
     v = val.split('（')[0].strip().replace('Ω', 'R').replace('µ', 'u')
     if ref.startswith('R') and 'SMD' in fp:
         v = v.replace(' 1%', '')
-        return v + ' 1% 1206', R_LCSC.get(v, '')
+        return v + ' 1% ' + R_LCSC[v][0], R_LCSC[v][1]
     if ref == 'R3': return '47R 3W axial (wirewound or metal oxide)', ''
     if ref in ('Q1', 'Q2'): return 'IRFB4110PBF', ''      # 自分で付ける（JLCPCB では C2650。足つきを頼むと Standard の料金になる）
     if ref == 'Q3': return 'IRLB4030PBF', ''          # 自分で付ける（JLCPCB では C2663）
-    if ref == 'D1': return 'BZT52C12 SOD-123', 'C43491'
-    if ref == 'D3': return 'SMCJ54CA', 'C41411761'
-    if ref == 'D4': return 'SS510 SMC', 'C511859'
+    if ref == 'D1': return 'BZT52C12 SOD-123', 'C19077410'        # 優先
+    if ref == 'D3': return 'SMCJ54CA', 'C41411761'                # 優先
+    if ref == 'D4': return 'SS510C SMC', 'C18199190'              # 優先（100 V 5 A）
     if ref == 'D5': return 'LED red 0805', 'C84256'           # NCD0805R1（ベーシック）
     if ref.startswith('D'): return 'LED green 0805', 'C2297'
     if ref == 'U1': return 'LM393DR2G SOIC-8', 'C7955'
-    if ref == 'U2': return 'TL431 SOT-23', 'C111578'
-    if ref == 'C3': return '1uF 100V X7R 1206', 'C282823'
+    if ref == 'U2': return 'CJ431 SOT-23', 'C3113'                # ベーシック（TL431 と同じ・±0.5%）
+    if ref == 'C3': return '100nF 100V X7R 0805', 'C28233'         # ベーシック
     if ref in ('C4', 'C5'): return '100nF 50V X7R 0805', 'C49678'
     if ref.startswith('C'): return '1000uF 63V low-ESR radial D18 P7.5', ''
     if ref == 'J11': return 'XT60PB-M (vertical)', ''
@@ -72,14 +73,14 @@ PARTS = [
     P('J11', 'Connector_Generic:Conn_01x02', 'XT60 電池', XT60M, {'1': 'BAT_IN-', '2': 'BAT_IN+'}, (6, 39, 90)),
     P('Q1', 'robot:Q_NMOS_GDS', 'IRFB4110（100V 4mΩ・TO-220）', 'Package_TO_SOT_THT:TO-220-3_Vertical', {'1': 'RP_G', '2': 'BAT_IN-', '3': 'GND'}, (13.3, 33, 270)),
     P('Q2', 'robot:Q_NMOS_GDS', 'IRFB4110（100V 4mΩ・TO-220）', 'Package_TO_SOT_THT:TO-220-3_Vertical', {'1': 'RP_G', '2': 'BAT_IN-', '3': 'GND'}, (15.2, 48.7, 90)),
-    P('R1', 'Device:R', '47k', R_, {'1': 'RP_G', '2': 'VBUS'}, (21.2, 48.5, 90)),
+    P('R1', 'Device:R', '47k', R8_, {'1': 'RP_G', '2': 'VBUS'}, (21.2, 48.5, 90)),
     P('R2', 'Device:R', '100k', R_, {'1': 'RP_G', '2': 'GND'}, (23.7, 48.5, 90)),
     P('D1', 'Device:D_Zener', '12V（BZT52C12・SOD-123）', ZD_, {'1': 'RP_G', '2': 'GND'}, (26.2, 48.5, 90)),
     # ---- 主スイッチ（非常停止）・プリチャージ ----
     P('J2', 'Connector_Generic:Conn_01x02', 'XT60 主スイッチ・非常停止へ', XT60F, {'1': 'BAT_IN+', '2': 'VBUS'}, (6, 21.6, 90)),
     P('R3', 'Device:R', '47Ω 3W（巻線か酸化金属）', 'Resistor_THT:R_Axial_DIN0516_L15.5mm_D5.0mm_P20.32mm_Horizontal', {'1': 'BAT_IN+', '2': 'PRE_A'}, (14, 25.82, 90)),
     P('J3', 'Connector_Generic:Conn_01x02', 'プリチャージのボタンへ', 'Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical', {'1': 'PRE_A', '2': 'VBUS'}, (19.8, 3.9, 0)),
-    P('R4', 'Device:R', '22k', R_, {'1': 'VBUS', '2': 'LED_BUS'}, (30, 6.2, 0)),
+    P('R4', 'Device:R', '47k', R8_, {'1': 'VBUS', '2': 'LED_BUS'}, (30, 6.2, 0)),
     P('D2', 'Device:LED', '緑 VBUS', LED_, {'1': 'GND', '2': 'LED_BUS'}, (34.5, 6.2, 180)),
     # ---- バス：コンデンサー・TVS ----
     # でかいコンデンサー（1000µF × 4。63 V 品なら 2200µF も同じ足）：回生で電圧がはね上がる速さを落として、ブレーキ回路が入るまでの時間をかせぐ
@@ -87,15 +88,15 @@ PARTS = [
     P('C2', 'Device:C_Polarized', '1000µF 63V 以上 低ESR', 'Capacitor_THT:CP_Radial_D18.0mm_P7.50mm', {'1': 'VBUS', '2': 'GND'}, (42.65, 17, 0)),
     P('C6', 'Device:C_Polarized', '1000µF 63V 以上 低ESR', 'Capacitor_THT:CP_Radial_D18.0mm_P7.50mm', {'1': 'VBUS', '2': 'GND'}, (23.95, 35.7, 0)),
     P('C7', 'Device:C_Polarized', '1000µF 63V 以上 低ESR', 'Capacitor_THT:CP_Radial_D18.0mm_P7.50mm', {'1': 'VBUS', '2': 'GND'}, (42.65, 35.7, 0)),
-    P('C3', 'Device:C', '1µF 100V（1206）', 'Capacitor_SMD:C_1206_3216Metric', {'1': 'VBUS', '2': 'GND'}, (43, 6.2, 0)),
+    P('C3', 'Device:C', '100nF 100V（0805）', CC_, {'1': 'VBUS', '2': 'GND'}, (43, 6.2, 0)),
     P('D3', 'Device:D_TVS', 'SMCJ54CA（両方向・1.5KE62CA と同じくらい）', 'Diode_SMD:D_SMC', {'1': 'VBUS', '2': 'GND'}, (23.6, 57.1, 270)),
-    # ---- 回生のブレーキ（バスが決めた電圧を超えたら抵抗で熱にする。JP1 開＝12S：54.3 V で入り 53.3 V で切れる／JP1 閉＝6S：28.4 V・27.9 V） ----
+    # ---- 回生のブレーキ（バスが決めた電圧を超えたら抵抗で熱にする。JP1 開＝12S：54.8 V で入り 53.1 V で切れる／JP1 閉＝6S：28.6 V・27.8 V（v0.8：330k と 16k）） ----
     P('J8', 'Connector_Generic:Conn_01x02', 'XT60 ブレーキ抵抗へ', XT60F, {'1': 'VBUS', '2': 'BRK_D'}, (6, 50, 270)),
     P('D4', 'Device:D_Schottky', 'SS510（100V 5A・SMC）', 'Diode_SMD:D_SMC', {'1': 'VBUS', '2': 'BRK_D'}, (14.2, 56.6, 270)),
     P('Q3', 'robot:Q_NMOS_GDS', 'IRLB4030（100V・ロジックレベル・TO-220）', 'Package_TO_SOT_THT:TO-220-3_Vertical', {'1': 'BRK_G', '2': 'BRK_D', '3': 'GND'}, (11.7, 66, 0)),
     P('R5', 'Device:R', '10Ω', R_, {'1': 'BRK_G', '2': 'BRK_DRV'}, (22.3, 66.3, 0)),
     P('R6', 'Device:R', '100k', R_, {'1': 'GND', '2': 'BRK_G'}, (22.3, 63.9, 180)),
-    P('R12', 'Device:R', '22k', R_, {'1': 'VBUS', '2': 'LED_BRK'}, (18.9, 54.2, 270)),
+    P('R12', 'Device:R', '47k', R8_, {'1': 'VBUS', '2': 'LED_BRK'}, (18.9, 54.2, 270)),
     P('D5', 'Device:LED', '赤 ブレーキ中', LED_, {'1': 'BRK_D', '2': 'LED_BRK'}, (18.9, 58.3, 90)),
     P('U1', 'robot:LM393_DIP8', 'LM393（SOIC-8。B の側を使う）', 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm', {'1': None, '2': 'GND', '3': 'GND', '4': 'GND', '5': 'VSENSE', '6': 'VREF', '7': 'BRK_DRV', '8': '+5V'}, (31.2, 58.9, 0)),
     P('C5', 'Device:C', '100nF', CC_, {'1': 'GND', '2': '+5V'}, (31.2, 54.6, 0)),
@@ -103,10 +104,10 @@ PARTS = [
     P('R11', 'Device:R', '1k', R_, {'1': '+5V', '2': 'VREF'}, (43.7, 55.34, 0)),
     P('R7', 'Device:R', '4.7k', R_, {'1': 'BRK_DRV', '2': '+5V'}, (36.7, 56.8, 90)),
     P('R10', 'Device:R', '1M', R_, {'1': 'BRK_DRV', '2': 'VSENSE'}, (39.7, 59.72, 270)),
-    P('R9', 'Device:R', '10.7k 1%（10k＋680Ω でも）', R_, {'1': 'VSENSE', '2': 'GND'}, (45.2, 63.4, 270)),
-    P('R8', 'Device:R', '220k 1%', R_, {'1': 'VBUS', '2': 'VSENSE'}, (51.2, 50.1, 270)),
+    P('R9', 'Device:R', '16k 1%', R8_, {'1': 'VSENSE', '2': 'GND'}, (45.2, 63.4, 270)),
+    P('R8', 'Device:R', '330k 1%', R8_, {'1': 'VBUS', '2': 'VSENSE'}, (51.2, 50.1, 270)),
     P('JP1', 'Connector_Generic:Conn_01x02', '6S のとき短絡（12S は開）', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', {'1': 'VBUS', '2': 'SENSE_J'}, (55.2, 47.1, 0)),
-    P('R19', 'Device:R', '220k 1%', R_, {'1': 'SENSE_J', '2': 'VSENSE'}, (55.2, 54, 270)),
+    P('R19', 'Device:R', '330k 1%', R8_, {'1': 'SENSE_J', '2': 'VSENSE'}, (55.2, 54, 270)),
     P('C4', 'Device:C', '100nF', CC_, {'1': 'VSENSE', '2': 'GND'}, (48.2, 63.1, 270)),
     # ---- 5 V（市販の降圧モジュールを載せる。出口 4 のヒューズの先から取る）・電圧の見張り ----
     P('J9', 'Connector_Generic:Conn_01x04', '5V 降圧モジュールへ（入力 60V 以上の物）', 'Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical', {'1': 'OUT3', '2': 'GND', '3': '+5V', '4': 'GND'}, (47, 70.6, 0)),
@@ -120,7 +121,7 @@ for _k, (_yo, _fuse, _fp, _fx, _name) in enumerate(zip(YO, ('30A ATO', '30A ATO'
     _o, _l = f'OUT{_k + 1}', f'LED_O{_k + 1}'
     PARTS += [P(f'F{_k + 1}', 'Device:Fuse', _fuse, _fp, {'1': 'VBUS', '2': _o}, (_fx[0], _yo - _fx[1], 270)),
               P(f'J{_k + 4}', 'Connector_Generic:Conn_01x02', f'XT60 {_name}', XT60F, {'1': 'GND', '2': _o}, (73.4, _yo - 7.2, 270)),
-              P(f'R{_k + 15}', 'Device:R', '22k', R_, {'1': _o, '2': _l}, (59.3, _yo - 1.46, 90)),
+              P(f'R{_k + 15}', 'Device:R', '47k', R8_, {'1': _o, '2': _l}, (59.3, _yo - 1.46, 90)),
               P(f'D{_k + 7}', 'Device:LED', f'緑 出口 {_k + 1}', LED_, {'1': 'GND', '2': _l}, (59.3, _yo - 5.76, 270))]
 PARTS += [
     # ---- ERC 用の電源の印 ----
