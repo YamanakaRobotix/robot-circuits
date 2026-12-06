@@ -11,3 +11,5 @@ fp-info-cache
 output/
 *.zip
 __pycache__/
+# 発注に出す zip だけは入れる（tools/jlcpcb.sh が作る）
+!projects/*/発注/*.zip

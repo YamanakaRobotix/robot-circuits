@@ -8,7 +8,7 @@
 bash tools/jlcpcb.sh power_48v        # Docker があれば KiCad を入れていなくても動く
 ```
 
-→ `output/power_48v/power_48v-jlcpcb.zip`（ガーバー 9 枚＋ドリル 2 枚）。ERC・DRC にエラーがあると作らない。
+→ **`projects/power_48v/発注/power_48v-v0.4-ガーバー-JLCPCB.zip`**（ガーバー 9 枚＋ドリル 2 枚。GitHub にも入っている。中身の説明は [発注/読んでね.md](発注/読んでね.md)）。同じ物が `output/power_48v/power_48v-jlcpcb.zip` にもできる。ERC・DRC にエラーがあると作らない。
 GitHub に push すれば、Actions → Artifacts の **kicad-output** にも同じ zip が入る（PC が無くても、スマホで落として発注できる）。
 
 ## 2. サイトで選ぶ（https://cart.jlcpcb.com/quote → 「Add gerber file」に zip を上げる）
