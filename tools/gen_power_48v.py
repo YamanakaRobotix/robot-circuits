@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from sexp import dump, find, libsym, parse, pins, unq  # noqa: E402
 
 NAME = 'power_48v'
-VERSION = '0.8'
+VERSION = '0.9'
 DATE = '2026-12-06'     # シルクに入れる日付（基板を変えたら直す）
 MAKER = 'YamanakaRobotix'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'projects', NAME)
@@ -70,72 +70,40 @@ P = lambda *a: a                 # (参照, 記号, 値, フットプリント, 
 PARTS = [
     # ---- 入力・逆接続の保護（v0.5：小さい部品は表面実装＝JLCPCB に付けてもらう。大きい部品は足つき） ----
     # 入力は XT60 だけ（v0.6：XT90 はやめた。2026-12-06、ユーザー「XT60 で統一」）
-    P('J11', 'Connector_Generic:Conn_01x02', 'XT60 電池', XT60M, {'1': 'BAT_IN-', '2': 'BAT_IN+'}, (6, 39, 90)),
-    P('Q1', 'robot:Q_NMOS_GDS', 'IRFB4110（100V 4mΩ・TO-220）', 'Package_TO_SOT_THT:TO-220-3_Vertical', {'1': 'RP_G', '2': 'BAT_IN-', '3': 'GND'}, (13.3, 33, 270)),
-    P('Q2', 'robot:Q_NMOS_GDS', 'IRFB4110（100V 4mΩ・TO-220）', 'Package_TO_SOT_THT:TO-220-3_Vertical', {'1': 'RP_G', '2': 'BAT_IN-', '3': 'GND'}, (15.2, 48.7, 90)),
-    P('R1', 'Device:R', '47k', R8_, {'1': 'RP_G', '2': 'VBUS'}, (21.2, 48.5, 90)),
-    P('R2', 'Device:R', '100k', R_, {'1': 'RP_G', '2': 'GND'}, (23.7, 48.5, 90)),
-    P('D1', 'Device:D_Zener', '12V（BZT52C12・SOD-123）', ZD_, {'1': 'RP_G', '2': 'GND'}, (26.2, 48.5, 90)),
+    P('J11', 'Connector_Generic:Conn_01x02', 'XT60 電池', XT60M, {'1': 'GND', '2': 'BAT_IN+'}, (6, 39, 90)),
+    # v0.9：逆接続の保護（FET × 2）は取った（XT60 は逆に刺さらない。2026-12-06、ユーザー「過剰じゃない？」→ 簡単な版に）
     # ---- 主スイッチ（非常停止）・プリチャージ ----
     P('J2', 'Connector_Generic:Conn_01x02', 'XT60 主スイッチ・非常停止へ', XT60F, {'1': 'BAT_IN+', '2': 'VBUS'}, (6, 21.6, 90)),
     P('R3', 'Device:R', '47Ω 3W（巻線か酸化金属）', 'Resistor_THT:R_Axial_DIN0516_L15.5mm_D5.0mm_P20.32mm_Horizontal', {'1': 'BAT_IN+', '2': 'PRE_A'}, (14, 25.82, 90)),
     P('J3', 'Connector_Generic:Conn_01x02', 'プリチャージのボタンへ', 'Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical', {'1': 'PRE_A', '2': 'VBUS'}, (19.8, 3.9, 0)),
-    P('R4', 'Device:R', '47k', R8_, {'1': 'VBUS', '2': 'LED_BUS'}, (30, 6.2, 0)),
-    P('D2', 'Device:LED', '緑 VBUS', LED_, {'1': 'GND', '2': 'LED_BUS'}, (34.5, 6.2, 180)),
-    # ---- バス：コンデンサー・TVS ----
-    # でかいコンデンサー（1000µF × 4。63 V 品なら 2200µF も同じ足）：回生で電圧がはね上がる速さを落として、ブレーキ回路が入るまでの時間をかせぐ
-    P('C1', 'Device:C_Polarized', '1000µF 63V 以上 低ESR', 'Capacitor_THT:CP_Radial_D18.0mm_P7.50mm', {'1': 'VBUS', '2': 'GND'}, (23.95, 17, 0)),
-    P('C2', 'Device:C_Polarized', '1000µF 63V 以上 低ESR', 'Capacitor_THT:CP_Radial_D18.0mm_P7.50mm', {'1': 'VBUS', '2': 'GND'}, (42.65, 17, 0)),
-    P('C6', 'Device:C_Polarized', '1000µF 63V 以上 低ESR', 'Capacitor_THT:CP_Radial_D18.0mm_P7.50mm', {'1': 'VBUS', '2': 'GND'}, (23.95, 35.7, 0)),
-    P('C7', 'Device:C_Polarized', '1000µF 63V 以上 低ESR', 'Capacitor_THT:CP_Radial_D18.0mm_P7.50mm', {'1': 'VBUS', '2': 'GND'}, (42.65, 35.7, 0)),
-    P('C3', 'Device:C', '100nF 100V（0805）', CC_, {'1': 'VBUS', '2': 'GND'}, (43, 6.2, 0)),
-    P('D3', 'Device:D_TVS', 'SMCJ54CA（両方向・1.5KE62CA と同じくらい）', 'Diode_SMD:D_SMC', {'1': 'VBUS', '2': 'GND'}, (23.6, 57.1, 270)),
-    # ---- 回生のブレーキ（バスが決めた電圧を超えたら抵抗で熱にする。JP1 開＝12S：54.8 V で入り 53.1 V で切れる／JP1 閉＝6S：28.6 V・27.8 V（v0.8：330k と 16k）） ----
-    P('J8', 'Connector_Generic:Conn_01x02', 'XT60 ブレーキ抵抗へ', XT60F, {'1': 'VBUS', '2': 'BRK_D'}, (6, 50, 270)),
-    P('D4', 'Device:D_Schottky', 'SS510（100V 5A・SMC）', 'Diode_SMD:D_SMC', {'1': 'VBUS', '2': 'BRK_D'}, (14.2, 56.6, 270)),
-    P('Q3', 'robot:Q_NMOS_GDS', 'IRLB4030（100V・ロジックレベル・TO-220）', 'Package_TO_SOT_THT:TO-220-3_Vertical', {'1': 'BRK_G', '2': 'BRK_D', '3': 'GND'}, (11.7, 66, 0)),
-    P('R5', 'Device:R', '10Ω', R_, {'1': 'BRK_G', '2': 'BRK_DRV'}, (22.3, 66.3, 0)),
-    P('R6', 'Device:R', '100k', R_, {'1': 'GND', '2': 'BRK_G'}, (22.3, 63.9, 180)),
-    P('R12', 'Device:R', '47k', R8_, {'1': 'VBUS', '2': 'LED_BRK'}, (18.9, 54.2, 270)),
-    P('D5', 'Device:LED', '赤 ブレーキ中', LED_, {'1': 'BRK_D', '2': 'LED_BRK'}, (18.9, 58.3, 90)),
-    P('U1', 'robot:LM393_DIP8', 'LM393（SOIC-8。B の側を使う）', 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm', {'1': None, '2': 'GND', '3': 'GND', '4': 'GND', '5': 'VSENSE', '6': 'VREF', '7': 'BRK_DRV', '8': '+5V'}, (31.2, 58.9, 0)),
-    P('C5', 'Device:C', '100nF', CC_, {'1': 'GND', '2': '+5V'}, (31.2, 54.6, 0)),
-    P('U2', 'Reference_Voltage:TL431DBZ', 'TL431（2.495V・SOT-23。1＝K・2＝REF・3＝A）', 'Package_TO_SOT_SMD:SOT-23', {'1': 'VREF', '2': 'VREF', '3': 'GND'}, (48.2, 55.34, 0)),
-    P('R11', 'Device:R', '1k', R_, {'1': '+5V', '2': 'VREF'}, (43.7, 55.34, 0)),
-    P('R7', 'Device:R', '4.7k', R_, {'1': 'BRK_DRV', '2': '+5V'}, (36.7, 56.8, 90)),
-    P('R10', 'Device:R', '1M', R_, {'1': 'BRK_DRV', '2': 'VSENSE'}, (39.7, 59.72, 270)),
-    P('R9', 'Device:R', '16k 1%', R8_, {'1': 'VSENSE', '2': 'GND'}, (45.2, 63.4, 270)),
-    P('R8', 'Device:R', '330k 1%', R8_, {'1': 'VBUS', '2': 'VSENSE'}, (51.2, 50.1, 270)),
-    P('JP1', 'Connector_Generic:Conn_01x02', '6S のとき短絡（12S は開）', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', {'1': 'VBUS', '2': 'SENSE_J'}, (55.2, 47.1, 0)),
-    P('R19', 'Device:R', '330k 1%', R8_, {'1': 'SENSE_J', '2': 'VSENSE'}, (55.2, 54, 270)),
-    P('C4', 'Device:C', '100nF', CC_, {'1': 'VSENSE', '2': 'GND'}, (48.2, 63.1, 270)),
-    # ---- 5 V（市販の降圧モジュールを載せる。出口 4 のヒューズの先から取る）・電圧の見張り ----
-    P('J9', 'Connector_Generic:Conn_01x04', '5V 降圧モジュールへ（入力 60V 以上の物）', 'Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical', {'1': 'OUT3', '2': 'GND', '3': '+5V', '4': 'GND'}, (47, 70.6, 0)),
+    P('R4', 'Device:R', '47k', R8_, {'1': 'VBUS', '2': 'LED_BUS'}, (5.5, 51.5, 0)),
+    P('D2', 'Device:LED', '緑 VBUS', LED_, {'1': 'GND', '2': 'LED_BUS'}, (10.0, 51.5, 180)),
+    # v0.9：コンデンサー × 4・TVS・回生のブレーキ・5 V の端子は取った（VESC の中のコンデンサーと、VESC の設定（回生の電流・電圧の上限）に任せる）
 ]
 # ---- 出口（ヒューズ付きの XT60 × 3。上から VESC 左・VESC 右・そのほか） ----
 # v0.7：ヒューズと XT60 を縦向きにして横に並べる（左からヒューズ・XT60）。＋（OUT）は下の足
 YO = [20.2, 41.0, 62.0]          # 出口 1〜3 の ＋ の足の高さ
+DX = -25.0                       # v0.9：まん中（コンデンサーの場所）を詰めた。右の列（ヒューズ・出口）を v0.8 の位置からこれだけ左へ
 for _k, (_yo, _fuse, _fp, _fx, _name) in enumerate(zip(YO, ('30A ATO', '30A ATO', '10A ミニ'),
                                                         ('Fuse:Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin',) * 2 + ('Fuse:Fuseholder_Blade_Mini_Keystone_3568',),
                                                         ((65.2, 9.2), (65.2, 9.2), (66.0, 9.8)), ('VESC 左', 'VESC 右', 'そのほか'))):
     _o, _l = f'OUT{_k + 1}', f'LED_O{_k + 1}'
-    PARTS += [P(f'F{_k + 1}', 'Device:Fuse', _fuse, _fp, {'1': 'VBUS', '2': _o}, (_fx[0], _yo - _fx[1], 270)),
-              P(f'J{_k + 4}', 'Connector_Generic:Conn_01x02', f'XT60 {_name}', XT60F, {'1': 'GND', '2': _o}, (73.4, _yo - 7.2, 270)),
-              P(f'R{_k + 15}', 'Device:R', '47k', R8_, {'1': _o, '2': _l}, (59.3, _yo - 1.46, 90)),
-              P(f'D{_k + 7}', 'Device:LED', f'緑 出口 {_k + 1}', LED_, {'1': 'GND', '2': _l}, (59.3, _yo - 5.76, 270))]
+    PARTS += [P(f'F{_k + 1}', 'Device:Fuse', _fuse, _fp, {'1': 'VBUS', '2': _o}, (_fx[0] + DX, _yo - _fx[1], 270)),
+              P(f'J{_k + 4}', 'Connector_Generic:Conn_01x02', f'XT60 {_name}', XT60F, {'1': 'GND', '2': _o}, (73.4 + DX, _yo - 7.2, 270)),
+              P(f'R{_k + 15}', 'Device:R', '47k', R8_, {'1': _o, '2': _l}, (59.3 + DX, _yo - 1.46, 90)),
+              P(f'D{_k + 7}', 'Device:LED', f'緑 出口 {_k + 1}', LED_, {'1': 'GND', '2': _l}, (59.3 + DX, _yo - 5.76, 270))]
 PARTS += [
     # ---- ERC 用の電源の印 ----
-    P('#FLG01', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': '+5V'}, None),
     P('#FLG02', 'power:PWR_FLAG', 'PWR_FLAG', '', {'1': 'GND'}, None),
     # ---- 取り付け穴（M3 × 4。角から 4 mm） ----
     P('H1', 'Mechanical:MountingHole', 'M3', 'MountingHole:MountingHole_3.2mm_M3', {}, (4, 4, 0)),
-    P('H2', 'Mechanical:MountingHole', 'M3', 'MountingHole:MountingHole_3.2mm_M3', {}, (76, 4, 0)),
+    P('H2', 'Mechanical:MountingHole', 'M3', 'MountingHole:MountingHole_3.2mm_M3', {}, (76 + DX, 4, 0)),
     P('H3', 'Mechanical:MountingHole', 'M3', 'MountingHole:MountingHole_3.2mm_M3', {}, (4, 71, 0)),
-    P('H4', 'Mechanical:MountingHole', 'M3', 'MountingHole:MountingHole_3.2mm_M3', {}, (76, 71, 0)),
+    P('H4', 'Mechanical:MountingHole', 'M3', 'MountingHole:MountingHole_3.2mm_M3', {}, (76 + DX, 71, 0)),
 ]
 # 回路図の位置は並べるだけ（線は引かず、ピンのラベルでつなぐ）：横 25 mm・縦 32 mm の升目に順に置く
 PARTS = [(r, l, v, f, n, (30 + 25 * (i % 14), 35 + 32 * (i // 14)), pl) for i, (r, l, v, f, n, pl) in enumerate(PARTS)]
-BOARD_W, BOARD_H = 80.0, 75.0  # JLCPCB のいちばん安い大きさ（100 × 100 mm まで）
+BOARD_W, BOARD_H = 80.0 + DX, 75.0  # JLCPCB のいちばん安い大きさ（100 × 100 mm まで）
 
 U = lambda: str(uuid.uuid4())
 
@@ -218,53 +186,25 @@ def sch():
 
 
 # ---- 基板の銅：大電流は面（ゾーン）で流す。裏は全面 GND（リード部品の GND の足はそのまま裏へ）。細い信号は下の TRACKS ----
-HV = ['BAT_IN+', 'BAT_IN-', 'VBUS', 'OUT1', 'OUT2', 'OUT3', 'BRK_D', 'PRE_A', 'SENSE_J']   # 電池の電圧がかかるネット（すき間を広く）
+HV = ['BAT_IN+', 'VBUS', 'OUT1', 'OUT2', 'OUT3', 'PRE_A']   # 電池の電圧がかかるネット（すき間を広く）
 # VBUS の面：まん中の大きい面 ＋ ヒューズへの出っぱり 4 本 ＋ 左下（ブレーキの XT60・ダイオード）＋ 左上（主スイッチから）
 # v0.7（80 × 75 mm）：左の列＝XT60 × 3（上から 主スイッチ・電池・ブレーキ抵抗）、そのすぐ右の列＝プリチャージの抵抗と FET × 3、まん中＝コンデンサー、右＝ヒューズと出口
-_VBUS = [(0.5, 8.0), (7.6, 8.0), (7.6, 0.5), (69.2, 0.5), (69.2, 56.5), (57.6, 56.5), (57.6, 52.1), (27.3, 52.1), (27.3, 55.4), (10.3, 55.4), (10.3, 53.3), (0.5, 53.3),
-         (0.5, 46.3), (10.3, 46.3), (10.3, 50.9), (17.8, 50.9), (17.8, 17.3), (0.5, 17.3)]
+_X1 = 69.2 + DX
+_VBUS = [(0.5, 8.0), (7.6, 8.0), (7.6, 0.5), (_X1, 0.5), (_X1, 56.5), (0.5, 56.5), (0.5, 47.0), (17.8, 47.0), (17.8, 17.3), (0.5, 17.3)]
 ZONES = [
     ('BAT_IN+', 'F', 2, [(0.5, 18.5), (10.4, 18.5), (10.4, 23.6), (16.4, 23.6), (16.4, 27.9), (10.4, 27.9), (10.4, 34.9), (0.5, 34.9)]),   # 電池の ＋ → 主スイッチ・プリチャージの抵抗
-    ('BAT_IN-', 'F', 2, [(0.5, 36.1), (10.3, 36.1), (10.3, 31.5), (17.7, 31.5), (17.7, 47.5), (10.3, 47.5), (10.3, 45.2), (0.5, 45.2)]),   # 電池の − → Q1・Q2 のドレイン
     ('VBUS', 'F', 1, _VBUS),
-    ('BRK_D', 'F', 2, [(0.5, 54.0), (10.0, 54.0), (10.0, 57.0), (19.9, 57.0), (19.9, 61.5), (19.6, 61.5), (19.6, 68.2), (0.5, 68.2)]),
-] + [(f'OUT{k + 1}', 'F', 2, [(57.9, y - 1.2), (61.2, y - 1.2), (61.2, y - 3.3), (79.5, y - 3.3), (79.5, y + 6.5), (61.2, y + 6.5), (61.2, y + 3.3), (57.9, y + 3.3)]) for k, y in enumerate(YO)]
+] + [(f'OUT{k + 1}', 'F', 2, [(x + DX, yy) for x, yy in [(57.9, y - 1.2), (61.2, y - 1.2), (61.2, y - 3.3), (79.5, y - 3.3), (79.5, y + 6.5), (61.2, y + 6.5), (61.2, y + 3.3), (57.9, y + 3.3)]]) for k, y in enumerate(YO)]
 KEEPOUT_F = []
 KEEPOUT_B = []
-GND_VIAS = [(25.75, 59.3), (25.75, 61.7)]   # TVS（D3）の GND を太く裏へ
-GND_DIR = {('U2', '3'): (0, 1), ('D3', '2'): (1, 0), ('U1', '4'): (0, 1)}
+GND_VIAS = []
+GND_DIR = {}
 # 細い信号の線：(ネット, 層, 太さ mm, 点の列)。点は (x, y) か '部品.パッド'（そのパッドの中心）
 TRACKS = [
-    # 逆接続の保護のゲート（Q1 と Q2 のあいだは裏）
-    ('RP_G', 'F', 0.4, ['Q2.1', (18, 48.7), (19.3, 49.96), 'R1.1', 'R2.1', 'D1.1']),
-    ('RP_G', 'B', 0.4, ['Q1.1', (11.0, 33), (11.0, 48.7), 'Q2.1']),
     ('PRE_A', 'F', 1.0, ['R3.2', (16.2, 3.9), 'J3.1']),
     ('LED_BUS', 'F', 0.4, ['R4.2', 'D2.2']),
-    # 回生のブレーキ
-    ('LED_BRK', 'F', 0.4, ['R12.2', 'D5.2']),
-    ('BRK_G', 'F', 0.4, ['Q3.1', (11.7, 68.3), (19.0, 68.3), 'R5.1', 'R6.2']),
-    ('BRK_DRV', 'F', 0.4, ['U1.7', 'R7.1', 'R10.1', (41.4, 58.26)]),
-    ('BRK_DRV', 'B', 0.4, [(41.4, 58.26), (41.4, 68.9), (25.9, 68.9), (25.9, 66.3)]),
-    ('BRK_DRV', 'F', 0.4, [(25.9, 66.3), 'R5.2']),
-    ('VSENSE', 'F', 0.4, ['U1.5', (34.8, 60.81), (35.17, 61.18), 'R10.2', (45.2, 61.18), (48.2, 61.18), (51.2, 61.18), (51.2, 55.46), 'R8.2']),
-    ('VSENSE', 'F', 0.4, [(51.2, 55.46), 'R19.2']),
-    ('VSENSE', 'F', 0.4, [(45.2, 61.18), 'R9.1']),
-    ('VSENSE', 'F', 0.4, [(48.2, 61.18), 'C4.1']),
-    ('SENSE_J', 'F', 0.6, ['JP1.2', 'R19.1']),
-    ('VREF', 'F', 0.4, ['U1.6', (38.1, 59.54)]),
-    ('VREF', 'B', 0.4, [(38.1, 59.54), (38.1, 56.8), (46.4, 56.8), (46.4, 57.3)]),
-    ('VREF', 'F', 0.4, ['R11.2', (46.4, 55.34), (46.4, 54.39), 'U2.1']),
-    ('VREF', 'F', 0.4, [(46.4, 55.34), (46.4, 56.29), 'U2.2']),
-    ('VREF', 'F', 0.4, [(46.4, 56.29), (46.4, 57.3)]),
-    ('+5V', 'F', 0.4, ['C5.2', (33.68, 54.6), 'U1.8']),
-    ('+5V', 'F', 0.4, [(33.68, 55.34), 'R7.2', (39.7, 55.34), 'R11.1']),
-    ('+5V', 'F', 0.4, [(39.7, 55.34), (39.7, 54.1)]),
-    ('+5V', 'B', 0.5, [(39.7, 54.1), (57.7, 54.1), (57.7, 68.6), (52, 68.6), 'J9.3']),
-    ('GND', 'F', 2.0, ['D3.2', (25.75, 60.5)]),
-    # 5 V モジュールの入力（出口 3 のヒューズの先から）
-    ('OUT3', 'F', 0.6, [(60.2, 64.6), (60.2, 73.0), (47, 73.0), 'J9.1']),
 ] + [(f'LED_O{k + 1}', 'F', 0.4, [f'R{k + 15}.2', f'D{k + 7}.2']) for k in range(len(YO))]
-SIG_VIAS = [('BRK_DRV', 41.4, 58.26), ('BRK_DRV', 25.9, 66.3), ('VREF', 38.1, 59.54), ('VREF', 46.4, 57.3), ('+5V', 39.7, 54.1)]
+SIG_VIAS = []
 ZONE_CLEARANCE = 1.0             # 面とほかの銅のすき間 [mm]（docs/決まり.md：48 V の線は 1 mm 以上。IPC-2221 の外層・51〜100 V は 0.6 mm 以上）
 
 
@@ -452,24 +392,24 @@ def pcb():
             t.SetMirrored(True)
         b.Add(t)
 
-    for txt, x, y, size in [(f'{NAME} v{VERSION}', 38, 1.6, 1.1), ('6S-12S 50.4V MAX 30A', 38, 3.3, 0.8),
-                            ('J2 SWITCH', 6.4, 9.6, 0.8), ('J11 BATT', 6.2, 44.6, 0.8), ('J8 BRAKE R', 6.6, 62.6, 0.8),
+    for txt, x, y, size in [(f'{NAME} v{VERSION}', 37.5, 1.7, 1.0),
+                            ('J2 SWITCH', 6.4, 9.6, 0.8), ('J11 BATT', 6.2, 44.6, 0.8),
                             ('+', 11.6, 30.4, 1.2), ('-', 11.6, 40.6, 1.2),
-                            ('J3 PRE', 21.5, 8.6, 0.8), ('PWR', 38.5, 6.2, 0.8), ('BRK', 21.6, 58.3, 0.8), ('ON=6S', 61.5, 48.4, 0.8),
-                            ('J4 VESC L 30A', 68, 5.6, 0.8), ('J5 VESC R 30A', 68, 25.6, 0.8), ('J6 AUX 10A', 68, 46.6, 0.8), ('J9 5V DC-DC', 63.5, 70.4, 0.8),
-                            ('1 SW OFF  2 BATTERY', 31, 70.2, 0.8), ('3 HOLD PRE 2s  4 SW ON', 31, 71.7, 0.8), ('12S: JP1 OFF + 58V FUSE', 31, 73.5, 0.8)]:
+                            ('J3 PRE', 21.3, 8.6, 0.8), ('PWR', 14.2, 51.5, 0.8),
+                            ('J4 VESC L 30A', 68 + DX, 5.6, 0.8), ('J5 VESC R 30A', 68 + DX, 25.6, 0.8), ('J6 AUX 10A', 68 + DX, 46.6, 0.8),
+                            ('6S-12S 50.4V MAX 30A', 9.5, 60.0, 0.8), ('1 SW OFF', 9.5, 62.5, 0.8), ('2 BATTERY', 9.5, 64.0, 0.8),
+                            ('3 HOLD PRE 2s', 9.5, 65.5, 0.8), ('4 SW ON', 9.5, 67.0, 0.8), ('12S: 58V FUSE', 13.5, 72.5, 0.8)]:
         text(txt, x, y, size)
     for yo in YO:                       # 出口：上の足が −（GND）・下の足が ＋
-        text('-', 78.6, yo - 7.2, 1.2)
-        text('+', 78.6, yo, 1.2)
+        text('-', 78.6 + DX, yo - 7.2, 1.2)
+        text('+', 78.6 + DX, yo, 1.2)
     # 裏
-    text(MAKER, 40, 23.0, 1.6, back=True, bold=True)
-    text(f'{NAME} v{VERSION}', 40, 26.3, 1.2, back=True)
-    text(DATE, 40, 28.6, 1.0, back=True)
-    text('github.com/YamanakaRobotix', 40, 30.8, 0.8, back=True)
-    text('/robot-circuits', 40, 32.3, 0.8, back=True)
-    text('POWER ON: 1 SWITCH OFF  2 CONNECT BATTERY', 40, 40.5, 0.8, back=True)
-    text('3 HOLD PRECHARGE 2s  4 SWITCH ON  5 RELEASE', 40, 42.1, 0.8, back=True)
+    text(MAKER, 9.5, 58.5, 1.2, back=True, bold=True)
+    text(f'{NAME} v{VERSION}', 9.5, 61.0, 1.0, back=True)
+    text(DATE, 9.5, 63.0, 0.9, back=True)
+    text('github.com/', 9.5, 65.0, 0.8, back=True)
+    text('YamanakaRobotix', 9.5, 66.5, 0.8, back=True)
+    text('/robot-circuits', 9.5, 68.0, 0.8, back=True)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     gnd_stubs(b, nets['GND'])
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())

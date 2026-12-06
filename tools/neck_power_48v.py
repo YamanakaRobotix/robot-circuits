@@ -11,11 +11,12 @@ def width(net, layer, p0, p1):
         if any(z.GetFilledPolysList(layer).Contains(pcbnew.VECTOR2I(mm(x), mm(y))) for z in zs): tot += 1
     return tot * L / n
 F, B = pcbnew.F_Cu, pcbnew.B_Cu
+DX = -25.0   # gen_power_48v.py の DX と同じ（右の列の位置）
 for name, net, lay, p0, p1 in [
-    ('VBUS J2→面 x=10.5', 'VBUS', F, (10.5, 0), (10.5, 18)), ('VBUS x=13', 'VBUS', F, (13, 0), (13, 18)), ('VBUS x=16', 'VBUS', F, (16, 0), (16, 18)), ('VBUS x=18.5', 'VBUS', F, (18.5, 0), (18.5, 18)),
+    ('VBUS 主スイッチ → まん中 x=10.5', 'VBUS', F, (10.5, 0), (10.5, 18)), ('VBUS x=16', 'VBUS', F, (16, 0), (16, 18)),
+    ('VBUS まん中の通り道 y=24（出口 2・3 へ）', 'VBUS', F, (17, 24), (62 + DX, 24)), ('VBUS まん中の通り道 y=45（出口 3 へ）', 'VBUS', F, (17, 45), (62 + DX, 45)),
+    ('VBUS → F1 x=', 'VBUS', F, (63 + DX, 0), (63 + DX, 17.5)), ('VBUS → F2 x=', 'VBUS', F, (63 + DX, 26), (63 + DX, 38)), ('VBUS → F3 x=', 'VBUS', F, (61 + DX, 47), (61 + DX, 58)),
     ('BAT+ y=26.7', 'BAT_IN+', F, (0, 26.7), (18, 26.7)),
-    ('BAT- x=10.2', 'BAT_IN-', F, (10.2, 30), (10.2, 49)), ('BAT- y=41', 'BAT_IN-', F, (10, 41), (18.5, 41)), ('BAT- y=34', 'BAT_IN-', F, (10, 34.3), (18.5, 34.3)),
-    ('OUT1 x=69.3', 'OUT1', F, (69.3, 15), (69.3, 25)), ('OUT3 x=69.6', 'OUT3', F, (69.6, 57), (69.6, 67)),
-    ('VBUS→F1 y=14', 'VBUS', F, (55, 14), (72, 14)), ('VBUS→J8 x=12', 'VBUS', F, (12, 49), (12, 57)), ('VBUS→J8 x=17', 'VBUS', F, (17, 49), (17, 57)),
-    ('GND 裏 x=40', 'GND', B, (40, 0), (40, 75)), ('GND 裏 x=20', 'GND', B, (20, 0), (20, 75)), ('GND 裏 x=66', 'GND', B, (66, 0), (66, 75))]:
+    ('OUT1 x=', 'OUT1', F, (69.3 + DX, 15), (69.3 + DX, 28)), ('OUT3 x=', 'OUT3', F, (69.6 + DX, 57), (69.6 + DX, 70)),
+    ('GND 裏 x=20', 'GND', B, (20, 0), (20, 75)), ('GND 裏 x=40', 'GND', B, (40, 0), (40, 75))]:
     print(f'{name}: {width(net, lay, p0, p1):.1f} mm')

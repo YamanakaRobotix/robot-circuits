@@ -8,7 +8,7 @@
 
 | 基板 | 状態 | 何をする |
 |---|---|---|
-| [power_48v](projects/power_48v/) | v0.8：6S〜12S・80 × 75 mm・銅 1 oz・小さい部品は表面実装（取り付けも JLCPCB に頼む）・M3 の穴 × 4（ERC・DRC エラー 0）。発注の前に人の目で確かめる（[JLCPCB の手順](projects/power_48v/JLCPCB.md)） |
+| [power_48v](projects/power_48v/) | v0.9・未発注（ERC・DRC エラー 0） | 電源基板：6S〜12S・55 × 75 mm。電池の電気を VESC 2 台と「そのほか」に分ける（主スイッチの出入口・プリチャージ・出口ごとのヒューズ・LED） |
 
 ## 始め方
 

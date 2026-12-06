@@ -72,10 +72,6 @@
       },
       {
         "netclass": "HV",
-        "pattern": "/BAT_IN-"
-      },
-      {
-        "netclass": "HV",
         "pattern": "/VBUS"
       },
       {
@@ -92,15 +88,7 @@
       },
       {
         "netclass": "HV",
-        "pattern": "/BRK_D"
-      },
-      {
-        "netclass": "HV",
         "pattern": "/PRE_A"
-      },
-      {
-        "netclass": "HV",
-        "pattern": "/SENSE_J"
       }
     ]
   }
