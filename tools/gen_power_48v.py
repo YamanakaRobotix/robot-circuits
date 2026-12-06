@@ -373,6 +373,8 @@ def pcb():
             raise SystemExit(f'フットプリントが無い：{fp}')
         f.SetFPID(pcbnew.LIB_ID(lib, name))
         f.SetReference(ref)
+        if ref.startswith('H'):          # 取り付け穴の名前は刷らない（上の 2 つが基板の外にはみ出して、JLCPCB の寸法の読み取りを狂わせないように）
+            f.Reference().SetVisible(False)
         f.SetValue(val)
         _c, _l = jlc_part(ref, val, lib + ':' + name)
         f.SetField('JLC', _c)
