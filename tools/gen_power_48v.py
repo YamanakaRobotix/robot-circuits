@@ -16,6 +16,8 @@ from sexp import dump, find, libsym, parse, pins, unq  # noqa: E402
 
 NAME = 'power_48v'
 VERSION = '0.4'
+DATE = '2026-12-06'     # シルクに入れる日付（基板を変えたら直す）
+MAKER = 'YamanakaRobotix'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'projects', NAME)
 FP = '/usr/share/kicad/footprints/'
 
@@ -384,17 +386,60 @@ def pcb():
         v.SetNet(nets[net])
         b.Add(v)
     add_zones(b, nets)
-    # 文字（シルク）
-    for txt, x, y, size in [(f'power_48v v{VERSION}', 50, 3, 1.3), ('6S-12S  50.4V MAX  30A', 50, 5.2, 1.0), ('BATT XT90', 22, 25, 1.0), ('BATT XT60', 19.5, 55.5, 1.0), ('(ONE ONLY)', 20, 57.3, 0.8),
-                            ('SWITCH', 16.5, 16.5, 1.0), ('BRAKE R', 5, 86.2, 0.8), ('VESC L 30A', 85, 27.2, 0.8), ('VESC R 30A', 85, 48.1, 0.8), ('AUX 10A', 85, 90.1, 0.8),
-                            ('PRECHARGE', 31.5, 70, 0.8), ('5V DC-DC', 83, 99.2, 0.8), ('JP1 ON=6S', 58.5, 72.2, 0.8), ('+', 2.3, 54.2, 1.2), ('-', 2.3, 47, 1.2)]:
+    # 文字（シルク）：表は端子の名前・＋／−・LED の意味・電源の入れ方・作った人・日付と版。裏は名前と版だけ
+    def sign(ref):   # XT60 の出口：パッドの並びのとおりに「- 名前 +」（GND の側が −）
+        f = next(x for x in b.GetFootprints() if x.GetReference() == ref)
+        pads = sorted(f.Pads(), key=lambda q: q.GetPosition().x)
+        return ['-' if q.GetNetname().endswith('GND') else '+' for q in pads]
+
+    def text(txt, x, y, size, back=False, bold=False):
         t = pcbnew.PCB_TEXT(b)
         t.SetText(txt)
         t.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
-        t.SetLayer(pcbnew.F_SilkS)
+        t.SetLayer(pcbnew.B_SilkS if back else pcbnew.F_SilkS)
         t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
-        t.SetTextThickness(mm(max(0.15, size * 0.15)))
+        t.SetTextThickness(mm(max(0.15, size * (0.2 if bold else 0.15))))
+        if back:
+            t.SetMirrored(True)
         b.Add(t)
+
+    def spark(cx, cy, r, back=False):
+        """Claude の印（放射状の星）に似せた図形：長さの違う先細りの線を 12 本"""
+        lens = [1.0, 0.78, 0.95, 0.7, 1.0, 0.8, 0.92, 0.72, 1.0, 0.76, 0.9, 0.74]
+        for k, ln in enumerate(lens):
+            a = math.radians(k * 30 + 8)
+            ux, uy = math.cos(a), math.sin(a)
+            w0, w1, r0, r1 = 0.16 * r, 0.07 * r, 0.12 * r, ln * r
+            pts = [(cx + ux * r0 - uy * w0, cy + uy * r0 + ux * w0), (cx + ux * r1 - uy * w1, cy + uy * r1 + ux * w1),
+                   (cx + ux * r1 + uy * w1, cy + uy * r1 - ux * w1), (cx + ux * r0 + uy * w0, cy + uy * r0 - ux * w0)]
+            sh = pcbnew.PCB_SHAPE(b)
+            sh.SetShape(pcbnew.SHAPE_T_POLY)
+            sh.SetPolyPoints([pcbnew.VECTOR2I(mm(px), mm(py)) for px, py in pts])
+            sh.SetFilled(True)
+            sh.SetWidth(mm(0.05))
+            sh.SetLayer(pcbnew.B_SilkS if back else pcbnew.F_SilkS)
+            b.Add(sh)
+
+    s4, s5, s6 = sign('J4'), sign('J5'), sign('J6')
+    for txt, x, y, size in [(f'{NAME} v{VERSION}  {DATE}', 50, 3, 1.3), ('6S-12S  50.4V MAX  30A', 50, 5.2, 1.0), ('BATT XT90', 22, 25, 1.0), ('BATT XT60', 19.5, 55.5, 1.0), ('(ONE ONLY)', 20, 57.3, 0.8),
+                            ('SWITCH / E-STOP', 16.5, 16.5, 1.0), ('BRAKE R', 5, 86.2, 0.8),
+                            (f'{s4[0]} VESC L 30A {s4[1]}', 85, 27.2, 0.8), (f'{s5[0]} VESC R 30A {s5[1]}', 85, 48.1, 0.8), (f'{s6[0]} AUX 10A {s6[1]}', 85, 90.1, 0.8),
+                            ('PRECHARGE', 31.5, 70, 0.8), ('5V DC-DC', 70.5, 95.5, 0.8), ('JP1 ON=6S', 58.5, 72.2, 0.8), ('+', 2.3, 54.2, 1.2), ('-', 2.3, 47, 1.2),
+                            ('PWR', 48.8, 10, 0.8), ('BRAKE', 34.8, 82.6, 0.8),
+                            ('POWER ON', 57.5, 62.6, 0.9), ('1 SWITCH OFF   2 CONNECT BATTERY', 57.5, 64.3, 0.8),
+                            ('3 HOLD PRECHARGE 2s  4 SWITCH ON  5 RELEASE', 57.5, 65.8, 0.8), ('12S: JP1 OFF + 58V FUSES', 57.5, 68.0, 0.8),
+                            ('v' + VERSION + '  ' + DATE, 87.5, 67.3, 1.0)]:
+        text(txt, x, y, size)
+    text(MAKER, 87.5, 53.5, 1.6, bold=True)
+    spark(81.0, 60.6, 2.6)
+    text('Claude', 90.0, 60.6, 1.8, bold=True)
+    text('designed with', 87.5, 56.6, 0.8)
+    # 裏
+    text(MAKER, 87.5, 55.0, 1.6, back=True, bold=True)
+    text(f'{NAME} v{VERSION}', 87.5, 59.0, 1.2, back=True)
+    text(DATE, 87.5, 61.5, 1.0, back=True)
+    text('github.com/YamanakaRobotix', 87.5, 65.0, 0.8, back=True)
+    text('/robot-circuits', 87.5, 66.6, 0.8, back=True)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     gnd_stubs(b, nets['GND'])
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
