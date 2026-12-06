@@ -32,7 +32,8 @@ import pcbnew
 b = pcbnew.LoadBoard(sys.argv[1])
 # 組み立て（PCBA）も頼むときの 2 枚：BOM（部品表）と CPL（置き場所）。JLCPCB の形・英数字だけ
 # 部品の名前（JLC）と LCSC の番号は、基板を作るスクリプトがフットプリントに書いた物。番号が空の部品は JLCPCB の画面で選ぶ
-fps = sorted((f for f in b.GetFootprints() if f.HasField('JLC') and f.GetFieldText('JLC')), key=lambda f: (f.GetReference()[0], int(''.join(c for c in f.GetReference() if c.isdigit()) or 0)))
+# LCSC の番号が空の部品（足つきの大きい部品）は入れない：自分で付ける。入れると照合の画面に「選択なし」で並ぶだけ
+fps = sorted((f for f in b.GetFootprints() if f.HasField('LCSC') and f.GetFieldText('LCSC')), key=lambda f: (f.GetReference()[0], int(''.join(c for c in f.GetReference() if c.isdigit()) or 0)))
 if fps:
     groups = {}
     for f in fps:

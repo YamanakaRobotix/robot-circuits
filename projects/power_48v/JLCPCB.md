@@ -37,33 +37,21 @@ GitHub に push すれば、Actions → Artifacts の **kicad-output** にも同
 | PCB Assembly | **頼む**（下の 2.5） | 小さい部品（表面実装 28 個）と、在庫のある足つきの部品を付けてもらう |
 | Stencil | 頼まない | 取り付けを頼むなら要らない |
 
-## 2.5 部品の取り付け（PCB Assembly）
+## 2.5 部品の取り付け（PCB Assembly。安いほうの Economic で、表面実装の 28 個だけ頼む）
 
-基板の設定の下の **PCB Assembly** を ON にして進む。上げるファイルは [発注/](発注/) の 2 つ（名前は英数字だけ）：
+2026-12-06 に見積もった：足つきの FET も頼む Standard は 5 枚で 112 ドル（設定料金 25.75・フィーダー 27.90・ステンシル 8.27・部品 34.92 のうち FET が約 30）。高いので、**表面実装だけを Economic で頼み、足つきの部品は全部自分で付ける**ことにした（ユーザー）。
 
 | 画面 | 上げる物・選ぶ物 |
 |---|---|
-| PCBA Type | **Standard**（足つきの部品も付けてもらうため。Economic は表面実装だけ・足つきは一部） |
+| PCBA Type | **Economic** |
 | Assembly Side | **Top Side**（部品は全部 表） |
-| PCBA Qty | 5 枚のうち **2 枚**だけでもよい（残りは基板だけ。安くなる） |
-| Add BOM File | `power_48v-v0.6-BOM-JLCPCB.csv` |
+| PCBA Qty | 2 枚でもよい（残りは基板だけ） |
+| Add BOM File | `power_48v-v0.6-BOM-JLCPCB.csv`（表面実装の 18 種類・28 個だけ。LCSC の番号入り） |
 | Add CPL File | `power_48v-v0.6-CPL-JLCPCB.csv` |
 
-次の画面（部品を決める表）で：
-
-- **LCSC の番号を入れてあるのは、確かめた物だけ**（IRFB4110PBF＝C2650）。ほかは Comment（型番・値・大きさ）で JLCPCB が候補を出す → 1 行ずつ、**値・大きさ（1206・0805・SOT-23 など）・耐圧**を見て選ぶ。抵抗・コンデンサーは「Basic」の物を選ぶと安い（Extended は 1 種類ごとに追加料金）
-- **耐圧を見る物**：C3 は 100 V・電解コンデンサーは 63 V 以上・D3 は SMCJ54CA・D4 は 100 V 5 A・Q3 はロジックレベル（IRLB4030）
-- 在庫が無い部品（ヒューズ台・XT60・1000µF・47 Ω 3 W は無いことがある）はチェックを外して、自分で買って付ける。**自分で付けるのは、足つきの大きい部品だけ**（はんだごてで付けやすい物）
-- メモ欄（Assembly Notes・部品を選んでもらうサービスの欄）に貼る英語：
-
-  ```
-  Bus voltage is up to 50.4V. Please keep ratings: C3 100V, C1/C2/C6/C7 63V or higher, D4 100V 5A, R = 1206 1%.
-  Q3 must be logic-level (IRLB4030). Prefer Basic parts for R/C/LED.
-  If a through-hole part is out of stock, leave it unplaced; I will solder it myself.
-  ```
-- その次の画面（部品を置いた絵）で、**向きを目で確かめる**：LED（D2・D5・D7〜D9）・ダイオード（D1・D4）・IC（U1 の 1 番の印・U2）・電解コンデンサーの ＋・TO-220 の背中。回っていたら、その画面で直す（JLCPCB の技術者も確かめてくれるが、自分でも見る）
-
-値段：取り付けの基本料・部品代・足つきの手付け代が足される（基板だけの数倍になる）。**合計は見積もりの画面の数字で確かめる**（ここには書かない：変わるため）。
+- BOM の番号は、JLCPCB の照合の画面で選ばれた物・選んだ物（2026-12-06）。ベーシックと確かめたのは C49678・C2297・C84256・C7955・C4410・C17903・C17900・C17927。**在庫は変わる**ので、「不足」と出た行は 🔍 で同じ値・同じ大きさの物に替える（TL431 は SOT-23・ツェナーは SOD-123。SO-8 などは付かない）
+- 部品を置いた絵の画面で、**向きを目で確かめる**：LED（D2・D5・D7〜D9）・ダイオード（D1・D3・D4）・IC（U1 の 1 番の印・U2）
+- **自分で付ける物**（足つき。はんだごてで付けやすい）：FET × 3（IRFB4110 × 2・IRLB4030 × 1）・1000µF × 4・ヒューズ台 × 3・XT60 × 6・JST XH 2 ピン・4 ピン・ピンヘッダー・47 Ω 3 W
 
 送り方は、いちばん安い物（OCS NEP・Global Standard Direct Line など）を選ぶ。急ぐなら DHL（高い）。
 

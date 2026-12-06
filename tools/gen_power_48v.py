@@ -32,8 +32,9 @@ CC_ = 'Capacitor_SMD:C_0805_2012Metric'
 YK = [9, 30, 72]                 # 出口 1〜3 のいちばん上の高さ（v0.4：アーム用の出口をやめた。3 つ目は前の 4 つ目の場所のまま）（ヒューズ → その下に XT60）
 # JLCPCB の組み立て用：値 → (英数字だけの名前（型番）, LCSC の番号。確かめた物だけ。空なら JLCPCB の画面で選ぶ)
 # LCSC の番号：JLCPCB の画面が選んだ物（2026-12-06 の照合の表）と、ページで確かめた物（C7955・C4410・C17903・C2650）。空は画面で選ぶか、自分で付ける
-R_LCSC = {'47k': 'C2933708', '100k': 'C2907368', '22k': 'C2907375', '10R': 'C17903', '4.7k': 'C2907387', '220k': 'C2933643',
-          '10.7k': 'C53283989', '1M': 'C2907373', '1k': 'C4410'}
+# 安い取り付け（Economic）用：ベーシックの品を優先（拡張は 1 種類ごとに追加料金）。ベーシックと確かめた物：100k・1M・1k・10R。22k・4.7k は UNI-ROYAL の同じ系列（ベーシックかは画面で見る）
+R_LCSC = {'47k': 'C2933708', '100k': 'C17900', '22k': 'C25830', '10R': 'C17903', '4.7k': 'C17936', '220k': 'C2933643',
+          '10.7k': 'C53283989', '1M': 'C17927', '1k': 'C4410'}
 
 
 def jlc_part(ref, val, fp):
@@ -42,12 +43,12 @@ def jlc_part(ref, val, fp):
         v = v.replace(' 1%', '')
         return v + ' 1% 1206', R_LCSC.get(v, '')
     if ref == 'R3': return '47R 3W axial (wirewound or metal oxide)', ''
-    if ref in ('Q1', 'Q2'): return 'IRFB4110PBF', 'C2650'
-    if ref == 'Q3': return 'IRLB4030PBF', 'C2663'
+    if ref in ('Q1', 'Q2'): return 'IRFB4110PBF', ''      # 自分で付ける（JLCPCB では C2650。足つきを頼むと Standard の料金になる）
+    if ref == 'Q3': return 'IRLB4030PBF', ''          # 自分で付ける（JLCPCB では C2663）
     if ref == 'D1': return 'BZT52C12 SOD-123', 'C43491'
     if ref == 'D3': return 'SMCJ54CA', 'C41411761'
     if ref == 'D4': return 'SS510 SMC', 'C511859'
-    if ref == 'D5': return 'LED red 0805', 'C94868'
+    if ref == 'D5': return 'LED red 0805', 'C84256'           # NCD0805R1（ベーシック）
     if ref.startswith('D'): return 'LED green 0805', 'C2297'
     if ref == 'U1': return 'LM393DR2G SOIC-8', 'C7955'
     if ref == 'U2': return 'TL431 SOT-23', 'C111578'
