@@ -44,7 +44,7 @@ def jlc_part(ref, val, fp):
     if ref == 'R3': return '47R 3W axial (wirewound or metal oxide)', ''
     if ref in ('Q1', 'Q2'): return 'IRFB4110PBF', 'C2650'
     if ref == 'Q3': return 'IRLB4030PBF', 'C2663'
-    if ref == 'D1': return 'BZT52C12 SOD-123', ''
+    if ref == 'D1': return 'BZT52C12 SOD-123', 'C43491'
     if ref == 'D3': return 'SMCJ54CA', 'C41411761'
     if ref == 'D4': return 'SS510 SMC', 'C511859'
     if ref == 'D5': return 'LED red 0805', 'C94868'
