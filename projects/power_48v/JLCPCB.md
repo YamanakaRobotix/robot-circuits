@@ -1,6 +1,6 @@
-# power_48v を JLCPCB に発注する（v0.6：部品の取り付けも頼む）
+# power_48v を JLCPCB に発注する（v0.7：80 × 75 mm・部品の取り付けも頼む）
 
-**いちばん安い設定で通るように作ってある**：100 × 100 mm 以内・2 層・銅 1 oz・緑・HASL・5 枚。この組み合わせは JLCPCB の特価（基板代が数ドル）の枠に入る。値段と送料は、注文の画面の表示で確かめる（変わる）。
+**いちばん安い設定で通るように作ってある**：80 × 75 mm（100 × 100 mm 以内）・2 層・銅 1 oz・緑・HASL・5 枚。この組み合わせは JLCPCB の特価（基板代が数ドル）の枠に入る。値段と送料は、注文の画面の表示で確かめる（変わる）。
 
 ## 1. ファイルを作る
 
@@ -8,7 +8,7 @@
 bash tools/jlcpcb.sh power_48v        # Docker があれば KiCad を入れていなくても動く
 ```
 
-→ **`projects/power_48v/発注/power_48v-v0.6-gerber-JLCPCB.zip`**（ガーバー 9 枚＋ドリル 2 枚。GitHub にも入っている。中身の説明は [発注/読んでね.md](発注/読んでね.md)）。同じ物が `output/power_48v/power_48v-jlcpcb.zip` にもできる。ERC・DRC にエラーがあると作らない。
+→ **`projects/power_48v/発注/power_48v-v0.7-gerber-JLCPCB.zip`**（ガーバー 9 枚＋ドリル 2 枚。GitHub にも入っている。中身の説明は [発注/読んでね.md](発注/読んでね.md)）。同じ物が `output/power_48v/power_48v-jlcpcb.zip` にもできる。ERC・DRC にエラーがあると作らない。
 GitHub に push すれば、Actions → Artifacts の **kicad-output** にも同じ zip が入る（PC が無くても、スマホで落として発注できる）。
 
 ## 2. サイトで選ぶ（https://cart.jlcpcb.com/quote → 「Add gerber file」に zip を上げる）
@@ -17,7 +17,7 @@ GitHub に push すれば、Actions → Artifacts の **kicad-output** にも同
 |---|---|---|
 | Base Material | FR-4 | |
 | Layers | 2 | |
-| Dimensions | 99.9 × 99.9 mm くらい（自動で入る） | **100 × 100 mm を超えると値段が上がる** → 超えて表示されたら注文しない |
+| Dimensions | 79.9 × 74.9 mm くらい（自動で入る） | 組み立てを頼むと JLCPCB が端に 5 mm の持ち手（エッジ レール）を 2 本足して 10 mm 大きく表示する（v0.6 は 99.8 → 109.8 mm になって特価の枠を出た。v0.7 は足されても 100 mm 以内）。**100 × 100 mm を超えて表示されたら注文しない** |
 | PCB Qty | 5 | 最小 |
 | Product Type | Industrial/Consumer electronics | |
 | Different Design | 1 | |
@@ -28,7 +28,7 @@ GitHub に push すれば、Actions → Artifacts の **kicad-output** にも同
 | Surface Finish | **HASL(with lead)** | いちばん安い・手ではんだ付けしやすい（鉛なしがよければ LeadFree HASL。少し高い） |
 | **Outer Copper Weight** | **1 oz** | 既定。連続 30 A までの設計。もっと流すなら 2 oz（同じデータ。高くなる） |
 | Via Covering | Tented | 既定 |
-| Min via hole size/diameter | 0.3 mm/(0.4/0.45 mm) | 既定（v0.6 は 0.4 mm の穴のビアがある） |
+| Min via hole size/diameter | 0.3 mm/(0.4/0.45 mm) | 既定（0.4 mm の穴のビアがある） |
 | Board Outline Tolerance | ±0.2 mm (Regular) | 既定 |
 | Confirm Production file | No | 既定（Yes は無料だが、確認のぶん遅くなる） |
 | Mark on PCB（Remove Mark） | **Order Number (Specify Position)** か既定 | 既定だと注文番号がシルクのどこかに入る。Remove は追加料金 |
@@ -46,8 +46,8 @@ GitHub に push すれば、Actions → Artifacts の **kicad-output** にも同
 | PCBA Type | **Economic** |
 | Assembly Side | **Top Side**（部品は全部 表） |
 | PCBA Qty | 2 枚でもよい（残りは基板だけ） |
-| Add BOM File | `power_48v-v0.6-BOM-JLCPCB.csv`（表面実装の 18 種類・28 個だけ。LCSC の番号入り） |
-| Add CPL File | `power_48v-v0.6-CPL-JLCPCB.csv` |
+| Add BOM File | `power_48v-v0.7-BOM-JLCPCB.csv`（表面実装の 18 種類・28 個だけ。LCSC の番号入り） |
+| Add CPL File | `power_48v-v0.7-CPL-JLCPCB.csv` |
 
 - BOM の番号は、JLCPCB の照合の画面で選ばれた物・選んだ物（2026-12-06）。ベーシックと確かめたのは C49678・C2297・C84256・C7955・C4410・C17903・C17900・C17927。**在庫は変わる**ので、「不足」と出た行は 🔍 で同じ値・同じ大きさの物に替える（TL431 は SOT-23・ツェナーは SOD-123。SO-8 などは付かない）
 - 部品を置いた絵の画面で、**向きを目で確かめる**：LED（D2・D5・D7〜D9）・ダイオード（D1・D3・D4）・IC（U1 の 1 番の印・U2）
@@ -59,7 +59,7 @@ GitHub に push すれば、Actions → Artifacts の **kicad-output** にも同
 
 | | この基板 | JLCPCB の下限（1 oz・目安） |
 |---|---|---|
-| 大きさ | 99.8 × 99.8 mm | 100 × 100 mm までが特価 |
+| 大きさ | 79.8 × 74.8 mm | 100 × 100 mm までが特価（組み立ての持ち手 ＋10 mm を足しても入る） |
 | 線の太さ | 0.4 mm 以上 | 0.127 mm |
 | すき間 | 0.3 mm 以上（電池の電圧の面は 1.0 mm） | 0.127 mm |
 | 穴 | 0.4〜4.5 mm（ビアは穴 0.4 mm） | 0.3 mm から |
