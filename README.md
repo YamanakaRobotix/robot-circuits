@@ -8,7 +8,7 @@
 
 | 基板 | 状態 | 何をする |
 |---|---|---|
-| [power_48v](projects/power_48v/) | v0.5：6S〜12S・100 × 100 mm・銅 1 oz・小さい部品は表面実装（取り付けも JLCPCB に頼む）・M3 の穴 × 4（ERC・DRC エラー 0）。発注の前に人の目で確かめる（[JLCPCB の手順](projects/power_48v/JLCPCB.md)） |
+| [power_48v](projects/power_48v/) | v0.6：6S〜12S・100 × 100 mm・銅 1 oz・小さい部品は表面実装（取り付けも JLCPCB に頼む）・M3 の穴 × 4（ERC・DRC エラー 0）。発注の前に人の目で確かめる（[JLCPCB の手順](projects/power_48v/JLCPCB.md)） |
 
 ## 始め方
 

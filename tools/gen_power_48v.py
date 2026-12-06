@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from sexp import dump, find, libsym, parse, pins, unq  # noqa: E402
 
 NAME = 'power_48v'
-VERSION = '0.5'
+VERSION = '0.6'
 DATE = '2026-12-06'     # シルクに入れる日付（基板を変えたら直す）
 MAKER = 'YamanakaRobotix'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'projects', NAME)
@@ -47,7 +47,6 @@ def jlc_part(ref, val, fp):
     if ref == 'C3': return '1uF 100V X7R 1206', ''
     if ref in ('C4', 'C5'): return '100nF 50V X7R 0805', ''
     if ref.startswith('C'): return '1000uF 63V low-ESR radial D18 P7.5', ''
-    if ref == 'J1': return 'XT90PW-M', ''
     if ref == 'J11': return 'XT60PB-M (vertical)', ''
     if ref == 'J3': return 'B2B-XH-A', ''
     if ref == 'J9': return 'B4B-XH-A', ''
@@ -61,9 +60,8 @@ def jlc_part(ref, val, fp):
 P = lambda *a: a                 # (参照, 記号, 値, フットプリント, {ピン: ネット}, 基板の位置)
 PARTS = [
     # ---- 入力・逆接続の保護（v0.5：小さい部品は表面実装＝JLCPCB に付けてもらう。大きい部品は足つき） ----
-    P('J1', 'Connector_Generic:Conn_01x02', 'XT90 電池', 'Connector_AMASS:AMASS_XT90PW-M_1x02_P10.90mm_Horizontal', {'1': 'BAT_IN-', '2': 'BAT_IN+'}, (12, 36, 90)),
-    # 入力はどちらか片方だけ（XT90 か XT60。中でつながっているので、使わないほうにはふたをする）
-    P('J11', 'Connector_Generic:Conn_01x02', 'XT60 電池（J1 とどちらか片方）', XT60M, {'1': 'BAT_IN-', '2': 'BAT_IN+'}, (8, 47, 270)),
+    # 入力は XT60 だけ（v0.6：XT90 はやめた。2026-12-06、ユーザー「XT60 で統一」）
+    P('J11', 'Connector_Generic:Conn_01x02', 'XT60 電池', XT60M, {'1': 'BAT_IN-', '2': 'BAT_IN+'}, (8, 47, 270)),
     P('Q1', 'robot:Q_NMOS_GDS', 'IRFB4110（100V 4mΩ・TO-220）', 'Package_TO_SOT_THT:TO-220-3_Vertical', {'1': 'RP_G', '2': 'BAT_IN-', '3': 'GND'}, (22, 30, 270)),
     P('Q2', 'robot:Q_NMOS_GDS', 'IRFB4110（100V 4mΩ・TO-220）', 'Package_TO_SOT_THT:TO-220-3_Vertical', {'1': 'RP_G', '2': 'BAT_IN-', '3': 'GND'}, (22, 44, 270)),
     P('R1', 'Device:R', '47k', R_, {'1': 'RP_G', '2': 'VBUS'}, (28, 33, 0)),
@@ -177,7 +175,7 @@ def sch():
     libs = sorted({p[1] for p in PARTS})
     out = ['(kicad_sch', '\t(version 20231120)', '\t(generator "eeschema")', '\t(generator_version "8.0")', f'\t(uuid "{root}")', '\t(paper "A2")',
            '\t(title_block\n\t\t(title "電源基板（6S〜12S・試作）")\n\t\t(rev "' + VERSION + '")\n\t\t(company "YamanakaRobotix")\n'
-           '\t\t(comment 1 "100 × 100 mm・小さい部品は表面実装（組み立ても発注）。XT90／XT60 入力・逆接続の保護・プリチャージ・ヒューズ付き XT60 × 4・回生のブレーキ（6S／12S）")\n\t)',
+           '\t\t(comment 1 "100 × 100 mm・小さい部品は表面実装（組み立ても発注）。XT60 入力・逆接続の保護・プリチャージ・ヒューズ付き XT60 × 4・回生のブレーキ（6S／12S）")\n\t)',
            '\t(lib_symbols']
     out += ['\t\t' + lib_entry(lid) for lid in libs]
     out.append('\t)')
@@ -447,7 +445,7 @@ def pcb():
         b.Add(t)
 
     s4, s5, s6 = sign('J4'), sign('J5'), sign('J6')
-    for txt, x, y, size in [(f'{NAME} v{VERSION}  {DATE}', 50, 3, 1.3), ('6S-12S  50.4V MAX  30A', 50, 5.2, 1.0), ('BATT XT90', 22, 25, 1.0), ('BATT XT60', 19.5, 55.5, 1.0), ('(ONE ONLY)', 20, 57.3, 0.8),
+    for txt, x, y, size in [(f'{NAME} v{VERSION}  {DATE}', 50, 3, 1.3), ('6S-12S  50.4V MAX  30A', 50, 5.2, 1.0), ('BATTERY', 19.5, 55.5, 1.0), ('XT60 6S-12S', 20, 57.3, 0.8),
                             ('SWITCH / E-STOP', 16.5, 16.5, 1.0), ('BRAKE R', 5, 86.2, 0.8),
                             (f'{s4[0]} VESC L 30A {s4[1]}', 85, 27.2, 0.8), (f'{s5[0]} VESC R 30A {s5[1]}', 85, 48.1, 0.8), (f'{s6[0]} AUX 10A {s6[1]}', 85, 90.1, 0.8),
                             ('PRECHARGE', 31.5, 70, 0.8), ('5V DC-DC', 70.5, 95.5, 0.8), ('JP1 ON=6S', 58.5, 72.2, 0.8), ('+', 2.3, 54.2, 1.2), ('-', 2.3, 47, 1.2),
