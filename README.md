@@ -32,8 +32,7 @@ robot-circuits/
 │  ├ robot.pretty/     共通のフットプリント
 │  └ 3dmodels/         3D のモデル
 ├ docs/
-│  ├ 決まり.md         名前・部品・安全の決まり
-│  └ 発注.md           基板を発注する手順と設計ルール
+│  └ 決まり.md         名前・部品・安全の決まり（発注の手順は基板ごとの JLCPCB.md）
 ├ new_board.sh         ひな形から新しい基板を作る
 ├ tools/               回路図・基板を作るスクリプト（gen_power_48v.py）・JLCPCB に出す zip を作る（jlcpcb.sh）
 └ .github/workflows/check.yml   push のたびに ERC・DRC・PDF・ガーバー・部品表

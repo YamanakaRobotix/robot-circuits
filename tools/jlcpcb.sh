@@ -56,7 +56,7 @@ tw = min((pcbnew.ToMM(t.GetWidth()) for t in b.GetTracks() if t.GetClass() == 'P
 print(f'大きさ：{w:.1f} × {h:.1f} mm・{b.GetCopperLayerCount()} 層')
 print(f'いちばん細い線：{tw:.2f} mm・いちばん小さい穴：{drills[0]:.2f} mm・いちばん大きい穴：{drills[-1]:.2f} mm')
 f = os.path.join(sys.argv[2], 'JLCPCB.md')
-print(f'発注の設定は {f} を見る' if os.path.exists(f) else '発注の設定は docs/発注.md を見る')
+print(f'発注の設定は {f} を見る' if os.path.exists(f) else '発注の設定：projects/power_48v/JLCPCB.md を見本に')
 PY
 # 発注に出すファイルを、分かりやすい場所にも置く（GitHub に入れる）：projects/<基板>/発注/<基板>-v<版>-gerber-JLCPCB.zip
 ver=$(sed -n "s/^VERSION = '\(.*\)'/\1/p" "tools/gen_$n.py" 2>/dev/null | head -1)
@@ -64,7 +64,6 @@ od="$d/発注"; mkdir -p "$od"
 find "$od" -maxdepth 1 -name '*.zip' -delete
 z="$od/$n-v${ver:-x}-gerber-JLCPCB.zip"
 cp "$o/$n-jlcpcb.zip" "$z"
-cp "$o/$n-部品表.csv" "$od/$n-部品表.csv" 2>/dev/null || true
 find "$od" -maxdepth 1 -name '*-JLCPCB.csv' -delete
 for k in BOM CPL; do [ -f "$o/$n-$k-JLCPCB.csv" ] && cp "$o/$n-$k-JLCPCB.csv" "$od/$n-v${ver:-x}-$k-JLCPCB.csv"; done
 echo "発注に出すファイル：$z"
