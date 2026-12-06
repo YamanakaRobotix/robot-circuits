@@ -8,7 +8,7 @@
 
 | 基板 | 状態 | 何をする |
 |---|---|---|
-| [power_48v](projects/power_48v/) | v0.2：配線まで済み（ERC・DRC エラー 0）。発注の前に人の目で確かめる（[JLCPCB の手順](projects/power_48v/JLCPCB.md)） | 48 V（13S）を XT90 か XT60 で受けて、ヒューズ付きの XT60 × 4 へ。逆接続の保護・プリチャージ・コンデンサー 4,000µF・回生のブレーキ（57.4 V 超で抵抗へ） |
+| [power_48v](projects/power_48v/) | v0.3：6S〜12S・100 × 100 mm・銅 1 oz・全部リード部品・M3 の穴 × 4（ERC・DRC エラー 0）。発注の前に人の目で確かめる（[JLCPCB の手順](projects/power_48v/JLCPCB.md)） |
 
 ## 始め方
 

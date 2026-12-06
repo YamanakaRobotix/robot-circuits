@@ -68,39 +68,43 @@
     "netclass_patterns": [
       {
         "netclass": "HV",
-        "pattern": "BAT_IN+"
+        "pattern": "/BAT_IN+"
       },
       {
         "netclass": "HV",
-        "pattern": "BAT_IN-"
+        "pattern": "/BAT_IN-"
       },
       {
         "netclass": "HV",
-        "pattern": "VBUS"
+        "pattern": "/VBUS"
       },
       {
         "netclass": "HV",
-        "pattern": "OUT1"
+        "pattern": "/OUT1"
       },
       {
         "netclass": "HV",
-        "pattern": "OUT2"
+        "pattern": "/OUT2"
       },
       {
         "netclass": "HV",
-        "pattern": "OUT3"
+        "pattern": "/OUT3"
       },
       {
         "netclass": "HV",
-        "pattern": "OUT4"
+        "pattern": "/OUT4"
       },
       {
         "netclass": "HV",
-        "pattern": "BRK_D"
+        "pattern": "/BRK_D"
       },
       {
         "netclass": "HV",
-        "pattern": "PRE_A"
+        "pattern": "/PRE_A"
+      },
+      {
+        "netclass": "HV",
+        "pattern": "/SENSE_J"
       }
     ]
   }
