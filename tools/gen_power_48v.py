@@ -50,7 +50,7 @@ def jlc_part(ref, val, fp):
     if ref == 'D5': return 'LED red 0805', 'C94868'
     if ref.startswith('D'): return 'LED green 0805', 'C2297'
     if ref == 'U1': return 'LM393DR2G SOIC-8', 'C7955'
-    if ref == 'U2': return 'TL431 SOT-23', ''
+    if ref == 'U2': return 'TL431 SOT-23', 'C111578'
     if ref == 'C3': return '1uF 100V X7R 1206', 'C282823'
     if ref in ('C4', 'C5'): return '100nF 50V X7R 0805', 'C49678'
     if ref.startswith('C'): return '1000uF 63V low-ESR radial D18 P7.5', ''
